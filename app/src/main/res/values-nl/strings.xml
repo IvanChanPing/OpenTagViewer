@@ -486,5 +486,7 @@ Als Apple het verzoek simpelweg weigerde, is even wachten en opnieuw proberen he
     <string name="erase_all_data_confirm_message">Alle tags op deze telefoon worden verwijderd, met hun sleutels en locatiegeschiedenis, samen met de imports waar ze vandaan kwamen en de iCloud-koppeling. Je wordt uitgelogd bij je Apple-account. Je instellingen blijven bewaard.\n\nDit kan niet ongedaan worden gemaakt. Een tag die uit een bestand is geïmporteerd, komt alleen terug door dat bestand opnieuw te importeren.\n\nDe app wordt hiermee niet uit je Apple-account verwijderd. Dat moet op een Apple-apparaat gebeuren.</string>
     <string name="erase_all_data_confirm_button">Wissen</string>
     <string name="error_erasing_data">Niet alles op deze telefoon kon worden gewist, dus je bent nog ingelogd. Je tags zijn er nog, maar de iCloud-koppeling is mogelijk al verwijderd. Probeer het opnieuw.</string>
-    <string name="map_provider_apple_web">iOS Kaarten</string>
+    <string name="map_provider_apple_web">iOS Kaarten (experimenteel)</string>
+    <string name="map_provider_apple_web_failed">iOS Kaarten kon niet worden geladen. Controleer je internetverbinding of kies een andere kaart in Instellingen.</string>
+    <string name="map_provider_apple_web_no_webview">iOS Kaarten heeft Android System WebView nodig, maar dat ontbreekt of staat uit op deze telefoon. In plaats daarvan wordt OpenStreetMap getoond.</string>
 </resources>

@@ -24,6 +24,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -33,11 +34,16 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
+
+import com.google.android.material.color.MaterialColors;
+import com.google.android.material.snackbar.Snackbar;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -51,6 +57,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
+
+import dev.wander.android.opentagviewer.R;
 
 /**
  * iOS Maps, as Apple's public web page draws it: a {@link WebView} on {@code maps.apple.com}.
@@ -61,8 +70,13 @@ import java.util.Map;
  * tells the script about it.
  *
  * <p><b>It depends on a page nobody promised would stay the same.</b> If Apple changes how the page
- * makes its map, the script reports it through {@link Bridge#onFailed} and the log says so. Nothing
- * else in the app depends on this class, so the other providers are unaffected.
+ * makes its map, the script reports it through {@link Bridge#onFailed}, and a message takes the place
+ * of the map, as it does without network. Nothing else in the app depends on this class, so the other
+ * providers are unaffected.
+ *
+ * <p><b>The app does not wait for the page.</b> It is told the map is ready straight away, because
+ * the history screen loads its day from there and has that day to show with or without a map. What
+ * it asks for in the meantime is kept and sent once the page is there.
  *
  * <p><b>Everything on the map is kept here as well as in the page</b>, because the page can go away
  * under a running app: Android may end a WebView's renderer process to get memory back. The view is
@@ -82,6 +96,8 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
     private static final int DEFAULT_PIN_COLOR = 0xFFEA4335;
     private static final long LOCATION_INTERVAL_MS = 2000;
     private static final float LOCATION_DISTANCE_M = 2;
+    private static final int MESSAGE_MARGIN_DP = 32;
+    private static final int NO_WEBVIEW_MESSAGE_SHOWN_FOR_MS = 10_000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -90,17 +106,19 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
     private final Map<String, Runnable> cameraCallbacks = new HashMap<>();
     private int nextCameraCallback = 0;
 
+    private final Function<Context, WebView> webViews;
+
     private Activity activity;
     private ViewGroup container;
     private WebView webView;
+    private TextView failedMessage;
     private LocationManager locationManager;
     private float density = 1;
 
-    private OnMapReadyCallback onMapReadyCallback;
     private OnMapClickListener onMapClickListener;
     private OnMarkerClickListener onMarkerClickListener;
 
-    private boolean ready = false;
+    private volatile boolean ready = false;
     private boolean loadFailed = false;
     private boolean resumed = false;
     private boolean destroyed = false;
@@ -113,10 +131,18 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
     private int[] padding = {0, 0, 0, 0};
     private CameraPosition camera;
 
+    public AppleWebMapProvider() {
+        this(WebView::new);
+    }
+
+    @VisibleForTesting
+    AppleWebMapProvider(final Function<Context, WebView> webViews) {
+        this.webViews = webViews;
+    }
+
     @Override
     public void initialize(Activity activity, int containerViewId, OnMapReadyCallback callback) {
         this.activity = activity;
-        this.onMapReadyCallback = callback;
         this.density = activity.getResources().getDisplayMetrics().density;
         this.locationManager = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
         this.container = activity.findViewById(containerViewId);
@@ -125,23 +151,43 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
             return;
         }
 
-        this.createWebView();
+        if (!this.createWebView()) {
+            // The screens take their provider from the callback, so this one can hand over to another.
+            Snackbar.make(this.container, R.string.map_provider_apple_web_no_webview,
+                    NO_WEBVIEW_MESSAGE_SHOWN_FOR_MS).setTextMaxLines(5).show();
+            new OsmMapProvider().initialize(activity, containerViewId, callback);
+            return;
+        }
 
-        // Not the onResume/onPause/onDestroy of IMapProvider: the map screen only has a provider to
-        // call them on once the page has loaded, and the history screen calls them for AMap alone.
+        // Not the onResume/onPause/onDestroy of IMapProvider: the history screen calls those for
+        // AMap alone.
         if (activity instanceof LifecycleOwner) {
             ((LifecycleOwner) activity).getLifecycle().addObserver(this);
         }
+        if (callback != null) {
+            callback.onMapReady(this);
+        }
     }
 
+    /**
+     * Put a new page in the container.
+     *
+     * @return false on a phone whose WebView is missing or turned off, where making one throws
+     */
     // The page is Apple's own over HTTPS and shouldOverrideUrlLoading keeps the view on it, so the
     // bridge - which can only report taps and camera positions - is never given to another site.
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
-    private void createWebView() {
+    private boolean createWebView() {
         this.ready = false;
         this.loadFailed = false;
 
-        final WebView view = new WebView(this.activity);
+        final WebView view;
+        try {
+            view = this.webViews.apply(this.activity);
+        } catch (final RuntimeException e) {
+            Log.e(TAG, "No usable WebView on this phone", e);
+            return false;
+        }
         final WebSettings settings = view.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -155,6 +201,44 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         this.container.addView(view, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         view.loadUrl(PAGE);
+        return true;
+    }
+
+    /** Over the page, which by now is a browser's error page or one without a map in it. */
+    private void showFailed() {
+        this.loadFailed = true;
+        if (this.failedMessage == null) {
+            final TextView message = new TextView(this.activity);
+            message.setText(R.string.map_provider_apple_web_failed);
+            message.setGravity(Gravity.CENTER);
+            message.setTextColor(MaterialColors.getColor(
+                    this.container, com.google.android.material.R.attr.colorOnSurface));
+            message.setBackgroundColor(MaterialColors.getColor(
+                    this.container, com.google.android.material.R.attr.colorSurface));
+            // Or a tap would go through to the page underneath.
+            message.setClickable(true);
+            this.container.addView(message, new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            this.failedMessage = message;
+            this.padFailedMessage();
+        }
+        this.failedMessage.bringToFront();
+    }
+
+    /** Keeps the text in the part of the map the app's own sheets and cards leave free. */
+    private void padFailedMessage() {
+        if (this.failedMessage != null) {
+            final int margin = Math.round(MESSAGE_MARGIN_DP * this.density);
+            this.failedMessage.setPadding(this.padding[0] + margin, this.padding[1] + margin,
+                    this.padding[2] + margin, this.padding[3] + margin);
+        }
+    }
+
+    private void hideFailed() {
+        if (this.failedMessage != null) {
+            this.container.removeView(this.failedMessage);
+            this.failedMessage = null;
+        }
     }
 
     private final class PageClient extends WebViewClient {
@@ -191,7 +275,7 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame()) {
                 Log.w(TAG, "Could not load " + PAGE + ": " + error.getDescription());
-                loadFailed = true;
+                showFailed();
             }
         }
 
@@ -200,7 +284,9 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
             Log.w(TAG, "The page's process ended; loading it again");
             if (view == webView && !destroyed) {
                 removeWebView();
-                createWebView();
+                if (!createWebView()) {
+                    showFailed();
+                }
             }
             // Returning false would end this app's process as well.
             return true;
@@ -227,6 +313,7 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         @JavascriptInterface
         public void onFailed(final String reason) {
             Log.e(TAG, "The iOS Maps page could not be used: " + reason);
+            main.post(AppleWebMapProvider.this::showFailed);
         }
 
         @JavascriptInterface
@@ -268,19 +355,19 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         }
     }
 
+    /** The app is not told; it has no reason to care. The live test does. */
+    @VisibleForTesting
+    boolean hasPage() {
+        return this.ready;
+    }
+
     private void onPageReady() {
         if (this.destroyed || this.ready) {
             return;
         }
         this.ready = true;
+        this.hideFailed();
         this.sendEverything();
-
-        // Once only: a page loaded again after its process ended is still the same map to the app.
-        if (this.onMapReadyCallback != null) {
-            final OnMapReadyCallback callback = this.onMapReadyCallback;
-            this.onMapReadyCallback = null;
-            callback.onMapReady(this);
-        }
     }
 
     private void sendEverything() {
@@ -454,6 +541,14 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
 
     @Override
     public void animateCamera(double latitude, double longitude, float zoom, Runnable callback) {
+        if (!this.ready) {
+            // There is nothing to animate yet. The page opens here once it is loaded.
+            this.camera = new CameraPosition(latitude, longitude, zoom);
+            if (callback != null) {
+                this.main.post(callback);
+            }
+            return;
+        }
         String token = null;
         if (callback != null) {
             token = String.valueOf(this.nextCameraCallback++);
@@ -480,6 +575,7 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
     public void setPadding(int left, int top, int right, int bottom) {
         this.padding = new int[]{left, top, right, bottom};
         this.sendPadding();
+        this.padFailedMessage();
     }
 
     private void sendPadding() {

@@ -20,8 +20,6 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.Arrays;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import dev.wander.android.opentagviewer.Eventually;
@@ -42,7 +40,7 @@ import dev.wander.android.opentagviewer.ui.TestHostActivity;
 public class AppleWebMapProviderLiveTest {
     private static final String LIVE_TESTS_ARG = "appleWebMapLiveTests";
     private static final int CONTAINER_ID = View.generateViewId();
-    private static final long PAGE_TIMEOUT_S = 90;
+    private static final long PAGE_TIMEOUT_MS = 90_000;
 
     private static final double LATITUDE = 40.7484;
     private static final double LONGITUDE = -73.9857;
@@ -54,18 +52,16 @@ public class AppleWebMapProviderLiveTest {
     }
 
     @Test
-    public void theHighestPinTakesTheTapInLightAndDark() throws InterruptedException {
+    public void theHighestPinTakesTheTapInLightAndDark() {
         try (ActivityScenario<TestHostActivity> scenario = ActivityScenario.launch(TestHostActivity.class)) {
             final AppleWebMapProvider provider = new AppleWebMapProvider();
-            final CountDownLatch ready = new CountDownLatch(1);
             final AtomicReference<String> tapped = new AtomicReference<>();
             scenario.onActivity(activity -> {
                 final FrameLayout container = new FrameLayout(activity);
                 container.setId(CONTAINER_ID);
                 activity.setContentView(container);
-                provider.initialize(activity, CONTAINER_ID, map -> ready.countDown());
+                provider.initialize(activity, CONTAINER_ID, null);
             });
-            assertTrue("the page never handed over its map", ready.await(PAGE_TIMEOUT_S, TimeUnit.SECONDS));
 
             scenario.onActivity(activity -> {
                 provider.setOnMarkerClickListener(id -> {
@@ -82,6 +78,11 @@ public class AppleWebMapProviderLiveTest {
                 provider.addMarker(marker("upper", 1f));
                 provider.addMarker(marker("lower", 0f));
             });
+            final long deadline = SystemClock.uptimeMillis() + PAGE_TIMEOUT_MS;
+            while (!provider.hasPage() && SystemClock.uptimeMillis() < deadline) {
+                SystemClock.sleep(200);
+            }
+            assertTrue("the page never handed over its map", provider.hasPage());
             // The page moves its map once it has finished starting; the app's camera has to survive it.
             SystemClock.sleep(5000);
             scenario.onActivity(activity -> {
