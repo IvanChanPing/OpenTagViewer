@@ -14,11 +14,17 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 
+import android.content.Context;
+import android.content.res.Configuration;
 import android.os.SystemClock;
+import android.view.ContextThemeWrapper;
 import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AbsListView;
 import android.widget.TextView;
 
 import androidx.test.core.app.ActivityScenario;
@@ -35,7 +41,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.IntStream;
 
 import dev.wander.android.opentagviewer.DeviceStateGuard;
 import dev.wander.android.opentagviewer.Eventually;
@@ -177,6 +185,83 @@ public class TheSignInWindowTest {
         getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         Eventually.check(() -> onView(withId(R.id.mapProviderSelectDropdown)).check((view, missing) ->
                 assertFalse("still open", ((FieldDropDown) view).isPopupShowing())));
+
+        // The focus is still on the field, which is where a keyboard finds it.
+        getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
+        Eventually.check(() -> onView(withId(R.id.mapProviderSelectDropdown)).check((view, missing) ->
+                assertTrue("Enter did not open it", ((FieldDropDown) view).isPopupShowing())));
+    }
+
+    /** With every choice in view, Android's list let go of the arrow keys and the menu closed. */
+    @Test
+    public void theMenuCanBeUsedWithAKeyboard() {
+        this.openTheWelcomeStep();
+        openTheMapMenu();
+        final int[] current = new int[1];
+        final int[] next = new int[1];
+        final String[] wanted = new String[1];
+        onView(withId(R.id.mapProviderSelectDropdown)).check((view, missing) -> {
+            final FieldDropDown field = (FieldDropDown) view;
+            final int count = field.getAdapter().getCount();
+            for (int i = 0; i < count; i++) {
+                if (field.getText().toString().equals(field.getAdapter().getItem(i))) {
+                    current[0] = i;
+                }
+            }
+            next[0] = current[0] + 1 < count ? current[0] + 1 : current[0] - 1;
+            wanted[0] = String.valueOf(field.getAdapter().getItem(next[0]));
+        });
+        final int arrow = next[0] > current[0] ? KeyEvent.KEYCODE_DPAD_DOWN : KeyEvent.KEYCODE_DPAD_UP;
+
+        getInstrumentation().sendKeyDownUpSync(arrow);
+        checkTheMenuIsOpenAt(current[0]);
+        getInstrumentation().sendKeyDownUpSync(arrow);
+        checkTheMenuIsOpenAt(next[0]);
+
+        getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER);
+        Eventually.check(() -> onView(withId(R.id.mapProviderSelectDropdown))
+                .check(matches(withText(wanted[0])))
+                .check((view, missing) ->
+                        assertFalse("still open", ((FieldDropDown) view).isPopupShowing())));
+    }
+
+    private static void checkTheMenuIsOpenAt(final int position) {
+        Eventually.check(() -> onView(withId(R.id.mapProviderSelectDropdown)).check((view, missing) -> {
+            final FieldDropDown field = (FieldDropDown) view;
+            assertTrue("the menu closed", field.isPopupShowing());
+            assertEquals("on another choice", position, field.getListSelection());
+            final AbsListView list = (AbsListView) ((MenuRowAdapter) field.getAdapter()).getList();
+            assertTrue("no highlight", IntStream.of(list.getSelector().getState())
+                    .anyMatch(state -> state == android.R.attr.state_focused));
+        }));
+    }
+
+    /** French has the longest name for a row, and it lost its end at Android's largest text size. */
+    @Test
+    public void aLongRowNameIsWholeInTheLargestText() {
+        final Context app = getInstrumentation().getTargetContext();
+        final Configuration large = new Configuration(app.getResources().getConfiguration());
+        large.fontScale = 2f;
+        large.setLocale(Locale.FRENCH);
+        final Context context = new ContextThemeWrapper(
+                app.createConfigurationContext(large), R.style.Theme_OpenTagViewer_SignInWindow);
+
+        getInstrumentation().runOnMainSync(() -> {
+            final View rows = LayoutInflater.from(context).inflate(R.layout.main_app_settings, null);
+            ((TextView) rows.findViewById(R.id.mapProviderSelectDropdown))
+                    .setText(context.getString(R.string.map_provider_google));
+            // As wide as they are in the window on a phone 360 dp wide.
+            final int width = Math.round(308 * context.getResources().getDisplayMetrics().density);
+            rows.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            rows.layout(0, 0, rows.getMeasuredWidth(), rows.getMeasuredHeight());
+
+            final TextView name = rows.findViewById(R.id.selectMapProviderTitle);
+            assertEquals(context.getString(R.string.map_provider), name.getText().toString());
+            assertTrue("lines that are not shown", name.getLineCount() <= name.getMaxLines());
+            assertTrue("cut off at the bottom", name.getLayout().getHeight()
+                    <= name.getHeight() - name.getPaddingTop() - name.getPaddingBottom());
+        });
     }
 
     /** Seen once: scrolled to a cursor nobody can see, a row read "Er" instead of "English". */
