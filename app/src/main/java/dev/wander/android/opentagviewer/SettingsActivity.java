@@ -90,6 +90,7 @@ import dev.wander.android.opentagviewer.service.web.GitHubService;
 import dev.wander.android.opentagviewer.service.web.GithubRawUtilityFilesService;
 import dev.wander.android.opentagviewer.service.web.sidestore.AnisetteServerSuggestion;
 import dev.wander.android.opentagviewer.ui.compat.WindowPaddingUtil;
+import dev.wander.android.opentagviewer.ui.maps.MapProviderFactory;
 import dev.wander.android.opentagviewer.ui.settings.AmapApiKeyDialog;
 import dev.wander.android.opentagviewer.ui.settings.AppleWebMapDialog;
 import dev.wander.android.opentagviewer.ui.settings.HistoryRetentionRow;
@@ -594,6 +595,8 @@ public class SettingsActivity extends AppCompatActivity {
             return this.getString(R.string.map_provider_osm);
         } else if ("apple_web".equals(provider)) {
             return this.getString(R.string.map_provider_apple_web);
+        } else if ("maplibre".equals(provider)) {
+            return this.getString(R.string.map_provider_maplibre);
         }
         return this.getString(R.string.map_provider_google);
     }
@@ -604,6 +607,7 @@ public class SettingsActivity extends AppCompatActivity {
         providerChoices.add(this.getString(R.string.map_provider_amap));
         providerChoices.add(this.getString(R.string.map_provider_osm));
         providerChoices.add(this.getString(R.string.map_provider_apple_web));
+        providerChoices.add(this.getString(R.string.map_provider_maplibre));
 
         String currentProvider = this.currentSettings.getMapProvider();
         int currentOption = 0; // 默认Google Maps
@@ -613,6 +617,8 @@ public class SettingsActivity extends AppCompatActivity {
             currentOption = 2;
         } else if ("apple_web".equals(currentProvider)) {
             currentOption = 3;
+        } else if ("maplibre".equals(currentProvider)) {
+            currentOption = 4;
         }
 
         var builder = new MaterialAlertDialogBuilder(this)
@@ -625,7 +631,8 @@ public class SettingsActivity extends AppCompatActivity {
                     if (checkedItemPosition != AdapterView.INVALID_POSITION) {
                         String selectedProvider = checkedItemPosition == 0 ? "google"
                                 : checkedItemPosition == 1 ? "amap"
-                                : checkedItemPosition == 2 ? "osm" : "apple_web";
+                                : checkedItemPosition == 2 ? "osm"
+                                : checkedItemPosition == 3 ? "apple_web" : "maplibre";
                         Log.d(TAG, "Selected map provider: " + selectedProvider);
 
                         // AMap ships with no key: they are issued per developer account and
@@ -686,7 +693,10 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void updateMapProvider(String provider) {
         final String currentProvider = this.currentSettings.getMapProvider();
-        this.mapProviderChanged = this.mapProviderChanged || !Objects.equals(currentProvider, provider);
+        // The same one again still changes the map when it had crashed and another stood in for it.
+        final boolean triedAgain = MapProviderFactory.tryAgain(this, provider);
+        this.mapProviderChanged = this.mapProviderChanged || triedAgain
+                || !Objects.equals(currentProvider, provider);
         this.currentSettings.setMapProvider(provider);
         this.binding.setCurrentMapProvider(this.getCurrentMapProviderUiString());
         this.saveSettings();

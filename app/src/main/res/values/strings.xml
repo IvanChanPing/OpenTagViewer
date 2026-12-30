@@ -535,4 +535,6 @@ If Apple simply refused the request, waiting and trying again is worth doing fir
     <string name="map_provider_apple_web_offline">You\'re offline, so iOS Maps can\'t load.</string>
     <string name="map_provider_apple_web_unreachable">Apple\'s map page isn\'t responding right now.</string>
     <string name="map_provider_apple_web_changed">iOS Maps isn\'t working right now. Apple may have changed its page.</string>
+    <string name="map_provider_maplibre">MapLibre (iOS colors)</string>
+    <string name="map_provider_crashed">MapLibre crashed the last time it opened, so OpenStreetMap is shown instead. To try MapLibre again, choose it in Settings.</string>
 </resources>

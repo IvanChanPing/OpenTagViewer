@@ -500,4 +500,6 @@ Si Apple a simplement refusé la requête, il vaut mieux attendre et réessayer.
     <string name="map_provider_apple_web_offline">Vous êtes hors ligne, iOS Plans ne peut donc pas se charger.</string>
     <string name="map_provider_apple_web_unreachable">La page de cartes d\'Apple ne répond pas pour le moment.</string>
     <string name="map_provider_apple_web_changed">iOS Plans ne fonctionne pas pour le moment. Apple a peut-être modifié sa page.</string>
+    <string name="map_provider_maplibre">MapLibre (couleurs iOS)</string>
+    <string name="map_provider_crashed">MapLibre a planté à sa dernière ouverture, OpenStreetMap est donc affiché à la place. Pour réessayer MapLibre, choisissez-le dans les paramètres.</string>
 </resources>

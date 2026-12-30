@@ -500,4 +500,6 @@
     <string name="map_provider_apple_web_offline">您目前離線，無法載入 iOS 地圖。</string>
     <string name="map_provider_apple_web_unreachable">Apple 的地圖頁面目前沒有回應。</string>
     <string name="map_provider_apple_web_changed">iOS 地圖目前無法使用。Apple 可能變更了頁面。</string>
+    <string name="map_provider_maplibre">MapLibre（iOS 配色）</string>
+    <string name="map_provider_crashed">上次開啟 MapLibre 時發生當機，因此改為顯示 OpenStreetMap。如要重試，請在設定中選擇 MapLibre。</string>
 </resources>

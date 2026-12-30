@@ -500,4 +500,6 @@ Wenn Apple die Anfrage lediglich abgelehnt hat, lohnt es sich, zu warten und es 
     <string name="map_provider_apple_web_offline">Du bist offline, daher kann iOS Karten nicht geladen werden.</string>
     <string name="map_provider_apple_web_unreachable">Die Kartenseite von Apple antwortet gerade nicht.</string>
     <string name="map_provider_apple_web_changed">iOS Karten funktioniert gerade nicht. Möglicherweise hat Apple die Seite geändert.</string>
+    <string name="map_provider_maplibre">MapLibre (iOS-Farben)</string>
+    <string name="map_provider_crashed">MapLibre ist beim letzten Öffnen abgestürzt, deshalb wird stattdessen OpenStreetMap angezeigt. Um MapLibre erneut zu versuchen, wähle es in den Einstellungen aus.</string>
 </resources>

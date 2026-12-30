@@ -288,11 +288,13 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
             maps.put(this.activity.getString(R.string.map_provider_amap), MapProviderFactory.PROVIDER_AMAP);
         }
         maps.put(this.activity.getString(R.string.map_provider_osm), MapProviderFactory.PROVIDER_OSM);
+        maps.put(this.activity.getString(R.string.map_provider_maplibre), MapProviderFactory.PROVIDER_MAPLIBRE);
         return maps;
     }
 
     /** The same as choosing it in Settings: save it, then build the screen again with it. */
     private void switchTo(final String provider) {
+        MapProviderFactory.tryAgain(this.activity, provider);
         final UserSettings changed = this.settings.getUserSettings();
         changed.setMapProvider(provider);
         final var async = this.settings.storeUserSettings(changed)

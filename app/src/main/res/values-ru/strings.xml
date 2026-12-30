@@ -500,4 +500,6 @@
     <string name="map_provider_apple_web_offline">Нет подключения к интернету, поэтому iOS Карты не загружаются.</string>
     <string name="map_provider_apple_web_unreachable">Страница карт Apple сейчас не отвечает.</string>
     <string name="map_provider_apple_web_changed">iOS Карты сейчас не работают. Возможно, Apple изменила страницу.</string>
+    <string name="map_provider_maplibre">MapLibre (цвета iOS)</string>
+    <string name="map_provider_crashed">При прошлом открытии MapLibre произошёл сбой, поэтому показана карта OpenStreetMap. Чтобы попробовать снова, выберите MapLibre в настройках.</string>
 </resources>

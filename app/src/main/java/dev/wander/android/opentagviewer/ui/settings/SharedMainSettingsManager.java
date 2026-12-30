@@ -174,7 +174,8 @@ public class SharedMainSettingsManager {
                 this.context.getString(R.string.map_provider_google),
                 this.context.getString(R.string.map_provider_amap),
                 this.context.getString(R.string.map_provider_osm),
-                this.context.getString(R.string.map_provider_apple_web)
+                this.context.getString(R.string.map_provider_apple_web),
+                this.context.getString(R.string.map_provider_maplibre)
         };
 
         mapProviderDropdown.setAdapter(new MenuRowAdapter(mapProviderDropdown, List.of(providerLabels),
@@ -183,7 +184,8 @@ public class SharedMainSettingsManager {
 
         mapProviderDropdown.setOnItemClickListener((parent, view, position, id) -> {
             final String selectedProvider = position == 1 ? "amap" : position == 2 ? "osm"
-                    : position == 3 ? "apple_web" : "google";
+                    : position == 3 ? "apple_web"
+                    : position == 4 ? "maplibre" : "google";
             final String selectedLabel = parent.getItemAtPosition(position).toString();
             mapProviderDropdown.setText(selectedLabel, false);
             mapProviderDropdown.clearFocus();
@@ -204,6 +206,8 @@ public class SharedMainSettingsManager {
                 ? R.string.map_provider_osm
                 : "apple_web".equals(provider)
                 ? R.string.map_provider_apple_web
+                : "maplibre".equals(provider)
+                ? R.string.map_provider_maplibre
                 : R.string.map_provider_google;
         mapProviderDropdown.setText(this.context.getString(labelRes), false);
     }

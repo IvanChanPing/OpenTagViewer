@@ -172,6 +172,7 @@ wizard).
 | UI tests | `AppleLoginFlowTest`, `app/src/androidTest/java/.../ui/` | Espresso, on the managed device | provisioned for you |
 | iOS Maps without its page | `AppleWebMapProviderTest` | as above; no network, and a phone without a WebView | provisioned for you |
 | iOS Maps web page | `AppleWebMapProviderLiveTest` | as above, **opt-in**: `appleWebMapLiveTests=true` | yes, and network |
+| MapLibre map | `MapLibreMapProviderTest` | as above; the only real map provider the managed device can draw | provisioned for you |
 | Wiki screenshots | `app/src/androidTest/java/.../ui/WikiScreenshots*Test` | as above, **opt-in** | a windowed emulator |
 | CoreADI from the real disk image | `MacCoreAdiRealImageTest` (JVM) | Gradle / JUnit, **opt-in**: set `COREADI_DMG` | no, but the 291 MB image |
 | Chaquopy bridge tests | `app/src/test/python/` | pytest | no |
