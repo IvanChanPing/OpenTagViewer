@@ -38,8 +38,16 @@ public class SurvivingAMapThatCrashesOnStartTest {
 
     private final Remembered disk = new Remembered();
 
+    private int processes = 0;
+
     private MapStartGuard launch() {
-        return new MapStartGuard(this.disk, THIS_START);
+        this.processes++;
+        return this.anotherScreen();
+    }
+
+    /** Another map in the process of the last {@link #launch}. */
+    private MapStartGuard anotherScreen() {
+        return new MapStartGuard(this.disk, THIS_START, "process " + this.processes);
     }
 
     private String mapShownFor(final String provider) {
@@ -95,13 +103,22 @@ public class SurvivingAMapThatCrashesOnStartTest {
         final MapStartGuard leaving = this.launch();
         leaving.started();
 
-        final MapStartGuard next = this.launch();
+        final MapStartGuard next = this.anotherScreen();
         next.started();
         leaving.finished();
         assertTrue("the next one is still starting", this.launch().previousStartCrashed());
 
         next.finished();
         assertFalse(this.launch().previousStartCrashed());
+    }
+
+    /** The history screen opens before the map beneath it has drawn: that map is not a crashed one. */
+    @Test
+    public void aMapStillStartingInThisProcessHasNotCrashed() {
+        this.launch().started();
+
+        assertFalse(this.anotherScreen().previousStartCrashed());
+        assertTrue("it still counts if the process dies now", this.launch().previousStartCrashed());
     }
 
     @Test
@@ -118,7 +135,7 @@ public class SurvivingAMapThatCrashesOnStartTest {
         for (final String earlier : new String[]{
                 MapStartGuard.attemptFor(MAPLIBRE, 6, "13.9.0"),
                 MapStartGuard.attemptFor(MAPLIBRE, 7, "13.8.1")}) {
-            new MapStartGuard(this.disk, earlier).started();
+            new MapStartGuard(this.disk, earlier, "process 0").started();
 
             assertEquals(earlier, MAPLIBRE, this.mapShownFor(MAPLIBRE));
             assertNull("the old record should be gone", this.disk.value);

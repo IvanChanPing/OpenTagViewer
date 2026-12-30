@@ -71,7 +71,7 @@ public class MapLibreMapProviderTest {
         try (ActivityScenario<TestHostActivity> scenario = ActivityScenario.launch(TestHostActivity.class)) {
             start(scenario);
             Eventually.check(() -> assertFalse("still recorded as starting",
-                    MapLibreMapProvider.startGuard(getInstrumentation().getTargetContext())
+                    MapLibreMapProvider.startGuard(getInstrumentation().getTargetContext(), "a later process")
                             .previousStartCrashed()));
         }
     }
@@ -81,7 +81,7 @@ public class MapLibreMapProviderTest {
     public void aStartThatNeverDrewOpensOpenStreetMapUntilMapLibreIsChosenAgain() {
         try (ActivityScenario<TestHostActivity> scenario = ActivityScenario.launch(TestHostActivity.class)) {
             scenario.onActivity(activity -> {
-                MapLibreMapProvider.startGuard(activity).started();
+                MapLibreMapProvider.startGuard(activity, "an earlier process").started();
 
                 assertEquals(MapProviderFactory.PROVIDER_OSM,
                         MapProviderFactory.effectiveProvider(activity, MapProviderFactory.PROVIDER_MAPLIBRE));
