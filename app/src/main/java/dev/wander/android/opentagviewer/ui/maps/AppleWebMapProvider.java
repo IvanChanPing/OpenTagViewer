@@ -9,6 +9,8 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -153,9 +155,33 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
     /**
      * Whether this phone has a WebView. Before Android 8 there is no asking, so there it counts as
      * present, and {@link #initialize} deals with one that turns out not to be.
+     *
+     * <p>The package Android names is not enough: it goes on naming one that has been removed. When
+     * that one cannot be found, asking the WebView for anything tells for certain, because it has
+     * to be loaded for that. Not done first, since loading it takes a moment.
      */
-    public static boolean isAvailable() {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || WebView.getCurrentWebViewPackage() != null;
+    public static boolean isAvailable(final Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return true;
+        }
+        final PackageInfo current = WebView.getCurrentWebViewPackage();
+        if (current == null) {
+            return false;
+        }
+        try {
+            if (context.getPackageManager().getApplicationInfo(current.packageName, 0).enabled) {
+                return true;
+            }
+        } catch (final PackageManager.NameNotFoundException e) {
+            Log.w(TAG, "Android's WebView is " + current.packageName + ", which is not there to be seen");
+        }
+        try {
+            WebSettings.getDefaultUserAgent(context);
+            return true;
+        } catch (final RuntimeException e) {
+            Log.w(TAG, "No usable WebView on this phone", e);
+            return false;
+        }
     }
 
     @Override
@@ -744,6 +770,22 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         return this.webView;
     }
 
+    // Start and stop rather than resume and pause: with a see-through window over the map, the map is
+    // paused and still in view, and a page that is paused does not finish loading.
+    @Override
+    public void onStart(@NonNull LifecycleOwner owner) {
+        if (this.webView != null) {
+            this.webView.onResume();
+        }
+    }
+
+    @Override
+    public void onStop(@NonNull LifecycleOwner owner) {
+        if (this.webView != null) {
+            this.webView.onPause();
+        }
+    }
+
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
         if (!this.settings.getUserSettings().getMapProvider().equals(this.chosenMap)) {
@@ -752,12 +794,9 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
             return;
         }
         this.resumed = true;
-        if (this.webView != null) {
-            this.webView.onResume();
-            if (this.loadFailed) {
-                this.loadFailed = false;
-                this.webView.loadUrl(PAGE);
-            }
+        if (this.webView != null && this.loadFailed) {
+            this.loadFailed = false;
+            this.webView.loadUrl(PAGE);
         }
         this.updateLocationUpdates();
     }
@@ -766,9 +805,6 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
     public void onPause(@NonNull LifecycleOwner owner) {
         this.resumed = false;
         this.locationManager.removeUpdates(this);
-        if (this.webView != null) {
-            this.webView.onPause();
-        }
     }
 
     @Override

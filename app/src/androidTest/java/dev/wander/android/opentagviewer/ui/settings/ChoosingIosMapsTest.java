@@ -11,6 +11,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.text.Spanned;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -55,7 +56,7 @@ public class ChoosingIosMapsTest {
                     final TextView reused = (TextView) maps.getView(0, greyed, list);
                     assertTrue(maps.isEnabled(0));
                     assertTrue(reused.isEnabled());
-                    assertEquals(1f, reused.getAlpha(), 0);
+                    assertFalse(reused.getText() instanceof Spanned);
                     assertEquals("OpenStreetMap", reused.getText().toString());
                 });
             }
