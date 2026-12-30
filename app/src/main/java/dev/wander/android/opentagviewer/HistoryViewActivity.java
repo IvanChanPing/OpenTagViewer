@@ -99,8 +99,8 @@ public class HistoryViewActivity extends AppCompatActivity implements IMapProvid
     private static final String TAG = HistoryViewActivity.class.getSimpleName();
 
     private static final float HISTORY_SHEET_HALF_EXPANDED_RATIO = 0.4f;
-    private static final float LINE_WIDTH = 16f;
-    private static final float OUTLINE_WIDTH = 22f;
+    private static final float LINE_WIDTH = 6f;
+    private static final float LINE_ALPHA = 0.75f;
     private static final int FOCUS_PADDING = 120;
 
     private static final float SINGLE_MARKER_ZOOM = 18.0f;
@@ -137,7 +137,6 @@ public class HistoryViewActivity extends AppCompatActivity implements IMapProvid
     private int daysBack = 0;
     private long currentBeginningOfDay = -1;
 
-    private String currentHistoryLineOutlineId = null;
     private String currentHistoryLineId = null;
     private String singleCoordMarkerId = null;
 
@@ -504,10 +503,6 @@ public class HistoryViewActivity extends AppCompatActivity implements IMapProvid
             this.mapProvider.removePolyline(this.currentHistoryLineId);
             this.currentHistoryLineId = null;
         }
-        if (this.currentHistoryLineOutlineId != null) {
-            this.mapProvider.removePolyline(this.currentHistoryLineOutlineId);
-            this.currentHistoryLineOutlineId = null;
-        }
         if (this.singleCoordMarkerId != null) {
             this.mapProvider.removeMarker(this.singleCoordMarkerId);
             this.singleCoordMarkerId = null;
@@ -717,21 +712,13 @@ public class HistoryViewActivity extends AppCompatActivity implements IMapProvid
             // 清除旧的路径线
             this.cleanupOldLines();
             
-            // 添加轮廓线
-            MapPolyline outlineLine = MapPolyline.builder()
-                    .points(coords)
-                    .id("history_line_outline")
-                    .color(this.getColor(R.color.maps_line_outline))
-                    .width(OUTLINE_WIDTH)
-                    .build();
-            this.currentHistoryLineOutlineId = this.mapProvider.addPolyline(outlineLine);
-
             // 添加主路径线
             MapPolyline primaryLine = MapPolyline.builder()
                     .points(coords)
                     .id("history_line_primary")
                     .color(this.getColor(R.color.maps_line_primary))
                     .width(LINE_WIDTH)
+                    .alpha(LINE_ALPHA)
                     .build();
             this.currentHistoryLineId = this.mapProvider.addPolyline(primaryLine);
         } else if (numCoords == 1) {

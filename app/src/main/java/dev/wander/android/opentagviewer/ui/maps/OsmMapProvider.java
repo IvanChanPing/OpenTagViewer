@@ -3,6 +3,7 @@ package dev.wander.android.opentagviewer.ui.maps;
 import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
+import android.graphics.Paint;
 import android.graphics.drawable.BitmapDrawable;
 import android.util.Log;
 import android.view.View;
@@ -247,7 +248,9 @@ public class OsmMapProvider implements IMapProvider {
             return polyline.getId();
         }
 
-        Polyline osmPolyline = new Polyline(this.mapView);
+        // As one path: drawn stretch by stretch, a see-through line is darker where two of them meet,
+        // and has a notch at every corner.
+        Polyline osmPolyline = new Polyline(this.mapView, true);
         List<GeoPoint> points = polyline.getPoints().stream()
                 .map(p -> new GeoPoint(p.getLatitude(), p.getLongitude()))
                 .collect(Collectors.toList());
@@ -255,6 +258,8 @@ public class OsmMapProvider implements IMapProvider {
         osmPolyline.getOutlinePaint().setColor(polyline.getColor());
         osmPolyline.getOutlinePaint().setStrokeWidth(polyline.getWidth());
         osmPolyline.getOutlinePaint().setAlpha(Math.round(polyline.getAlpha() * 255));
+        osmPolyline.getOutlinePaint().setStrokeJoin(Paint.Join.ROUND);
+        osmPolyline.getOutlinePaint().setStrokeCap(Paint.Cap.ROUND);
         if (polyline.isDotted()) {
             float[] pattern = polyline.getPattern() != null ? polyline.getPattern() : new float[]{10f, 10f};
             osmPolyline.getOutlinePaint().setPathEffect(new DashPathEffect(pattern, 0));
