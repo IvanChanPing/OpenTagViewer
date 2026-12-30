@@ -522,4 +522,5 @@ If Apple simply refused the request, waiting and trying again is worth doing fir
     <string name="erase_all_data_confirm_button">Erase</string>
     <string name="error_erasing_data">Could not erase everything on this phone, so you are still logged in. Your tags are still here, but the iCloud link may already be gone. Try again.</string>
     <string name="map_provider_maplibre">MapLibre (iOS colors)</string>
+    <string name="map_provider_crashed">MapLibre crashed the last time it opened, so OpenStreetMap is shown instead. To try MapLibre again, choose it in Settings.</string>
 </resources>

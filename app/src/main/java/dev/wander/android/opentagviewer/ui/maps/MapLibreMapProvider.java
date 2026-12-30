@@ -6,6 +6,8 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -20,6 +22,7 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 
+import org.maplibre.android.BuildConfig;
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.camera.CameraUpdate;
 import org.maplibre.android.camera.CameraUpdateFactory;
@@ -69,6 +72,11 @@ import java.util.stream.Collectors;
  * <p><b>Zoom is one less than Google's for the same view</b>, because MapLibre counts in tiles of
  * 512 where Google counts in tiles of 256. {@link #ZOOM_OFFSET} converts on the way in and out, so
  * a camera position saved with one provider opens the same view with another.
+ *
+ * <p><b>It draws with native code on a thread of its own</b>, where a crash takes the app with it.
+ * {@link #startGuard} records each start until the first frame is there, and
+ * {@link MapProviderFactory#effectiveProvider} opens another map when the last start never got
+ * that far.
  */
 public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserver {
     private static final String TAG = MapLibreMapProvider.class.getSimpleName();
@@ -90,6 +98,9 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
     private static final String WIDTH = "width";
     private static final String DOTTED = "dotted";
 
+    private static final String PREFERENCES = "map_start";
+    private static final String KEY_STARTING = "starting";
+
     private static final int DEFAULT_PIN_COLOR = 0xFFEA4335;
     private static final int TAP_SLOP_DP = 6;
     private static final int ATTRIBUTION_MARGIN_DP = 4;
@@ -105,6 +116,8 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
     private Style style;
     private String requestedStyle;
     private float density = 1;
+    private MapStartGuard startGuard;
+    private boolean drawn = false;
 
     private MapStyle mapStyle = MapStyle.FOLLOW_SYSTEM;
     private boolean myLocationEnabled = false;
@@ -122,12 +135,23 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
             return;
         }
 
+        this.startGuard = startGuard(activity);
+        this.startGuard.started();
+
         // Has to come before the first MapView.
         MapLibre.getInstance(activity);
         this.mapView = new MapView(activity);
         this.mapView.onCreate(null);
         this.container.addView(this.mapView, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // Not before there is a style: until then a frame is empty and has tried next to nothing.
+        this.mapView.addOnDidFinishRenderingFrameListener((fully, encodingTime, renderingTime) -> {
+            if (!this.drawn && this.style != null) {
+                this.drawn = true;
+                this.startGuard.finished();
+            }
+        });
 
         this.mapView.getMapAsync(readyMap -> {
             this.map = readyMap;
@@ -152,6 +176,36 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
         if (activity instanceof LifecycleOwner) {
             ((LifecycleOwner) activity).getLifecycle().addObserver(this);
         }
+    }
+
+    /**
+     * The record of this map being started. {@code commit()}, never {@code apply()}: the process may
+     * be about to die, and what {@code apply()} has not written yet dies with it.
+     */
+    static MapStartGuard startGuard(final Context context) {
+        final SharedPreferences preferences =
+                context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
+        final MapStartGuard.Store store = new MapStartGuard.Store() {
+            @Override
+            public String get() {
+                return preferences.getString(KEY_STARTING, null);
+            }
+
+            @Override
+            public void set(final String attempt) {
+                if (!preferences.edit().putString(KEY_STARTING, attempt).commit()) {
+                    Log.w(TAG, "Could not record that the map is starting; a crash would go unnoticed");
+                }
+            }
+
+            @Override
+            public void clear() {
+                preferences.edit().remove(KEY_STARTING).commit();
+            }
+        };
+        return new MapStartGuard(store, MapStartGuard.attemptFor(MapProviderFactory.PROVIDER_MAPLIBRE,
+                dev.wander.android.opentagviewer.BuildConfig.VERSION_CODE,
+                BuildConfig.MAPLIBRE_VERSION_STRING));
     }
 
     @Override
@@ -538,11 +592,17 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
 
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
+        // Left and come back to before it had drawn, so it is still starting.
+        if (!this.drawn) {
+            this.startGuard.started();
+        }
         this.mapView.onResume();
     }
 
     @Override
     public void onPause(@NonNull LifecycleOwner owner) {
+        // Closing the app while the map loads is not a crash.
+        this.startGuard.finished();
         this.mapView.onPause();
     }
 
@@ -553,6 +613,7 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
 
     @Override
     public void onDestroy(@NonNull LifecycleOwner owner) {
+        this.startGuard.finished();
         this.map = null;
         this.style = null;
         this.container.removeView(this.mapView);

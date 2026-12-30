@@ -3,6 +3,7 @@ package dev.wander.android.opentagviewer.ui.maps;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.os.SystemClock;
@@ -13,6 +14,7 @@ import android.widget.FrameLayout;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -56,6 +58,38 @@ public class MapLibreMapProviderTest {
 
     private static MapMarker marker(final String id, final float zIndex) {
         return MapMarker.builder().id(id).position(LATITUDE, LONGITUDE).zIndex(zIndex).build();
+    }
+
+    @After
+    public void forgetWhatWasRecorded() {
+        MapProviderFactory.tryAgain(getInstrumentation().getTargetContext(), MapProviderFactory.PROVIDER_MAPLIBRE);
+    }
+
+    /** Otherwise the next launch would take a map that works for one that crashed. */
+    @Test
+    public void theRecordOfTheStartIsGoneOnceTheMapHasDrawn() throws InterruptedException {
+        try (ActivityScenario<TestHostActivity> scenario = ActivityScenario.launch(TestHostActivity.class)) {
+            start(scenario);
+            Eventually.check(() -> assertFalse("still recorded as starting",
+                    MapLibreMapProvider.startGuard(getInstrumentation().getTargetContext())
+                            .previousStartCrashed()));
+        }
+    }
+
+    /** What the next launch finds after a crash, and what choosing the map again does about it. */
+    @Test
+    public void aStartThatNeverDrewOpensOpenStreetMapUntilMapLibreIsChosenAgain() {
+        try (ActivityScenario<TestHostActivity> scenario = ActivityScenario.launch(TestHostActivity.class)) {
+            scenario.onActivity(activity -> {
+                MapLibreMapProvider.startGuard(activity).started();
+
+                assertEquals(MapProviderFactory.PROVIDER_OSM,
+                        MapProviderFactory.effectiveProvider(activity, MapProviderFactory.PROVIDER_MAPLIBRE));
+                assertTrue(MapProviderFactory.tryAgain(activity, MapProviderFactory.PROVIDER_MAPLIBRE));
+                assertEquals(MapProviderFactory.PROVIDER_MAPLIBRE,
+                        MapProviderFactory.effectiveProvider(activity, MapProviderFactory.PROVIDER_MAPLIBRE));
+            });
+        }
     }
 
     /** The position is saved with one provider and may be opened with another. */

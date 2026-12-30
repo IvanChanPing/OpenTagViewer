@@ -487,4 +487,5 @@ Als Apple het verzoek simpelweg weigerde, is even wachten en opnieuw proberen he
     <string name="erase_all_data_confirm_button">Wissen</string>
     <string name="error_erasing_data">Niet alles op deze telefoon kon worden gewist, dus je bent nog ingelogd. Je tags zijn er nog, maar de iCloud-koppeling is mogelijk al verwijderd. Probeer het opnieuw.</string>
     <string name="map_provider_maplibre">MapLibre (iOS-kleuren)</string>
+    <string name="map_provider_crashed">MapLibre is de vorige keer bij het openen vastgelopen, daarom wordt OpenStreetMap getoond. Kies MapLibre in Instellingen om het opnieuw te proberen.</string>
 </resources>

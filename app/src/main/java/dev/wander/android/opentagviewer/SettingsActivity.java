@@ -90,6 +90,7 @@ import dev.wander.android.opentagviewer.service.web.GitHubService;
 import dev.wander.android.opentagviewer.service.web.GithubRawUtilityFilesService;
 import dev.wander.android.opentagviewer.service.web.sidestore.AnisetteServerSuggestion;
 import dev.wander.android.opentagviewer.ui.compat.WindowPaddingUtil;
+import dev.wander.android.opentagviewer.ui.maps.MapProviderFactory;
 import dev.wander.android.opentagviewer.ui.settings.AmapApiKeyDialog;
 import dev.wander.android.opentagviewer.ui.settings.HistoryRetentionRow;
 import dev.wander.android.opentagviewer.ui.settings.SharedMainSettingsManager;
@@ -678,7 +679,10 @@ public class SettingsActivity extends AppCompatActivity {
 
     private void updateMapProvider(String provider) {
         final String currentProvider = this.currentSettings.getMapProvider();
-        this.mapProviderChanged = this.mapProviderChanged || !Objects.equals(currentProvider, provider);
+        // The same one again still changes the map when it had crashed and another stood in for it.
+        final boolean triedAgain = MapProviderFactory.tryAgain(this, provider);
+        this.mapProviderChanged = this.mapProviderChanged || triedAgain
+                || !Objects.equals(currentProvider, provider);
         this.currentSettings.setMapProvider(provider);
         this.binding.setCurrentMapProvider(this.getCurrentMapProviderUiString());
         this.saveSettings();
