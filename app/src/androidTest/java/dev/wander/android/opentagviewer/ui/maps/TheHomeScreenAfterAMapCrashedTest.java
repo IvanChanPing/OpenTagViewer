@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
 import android.content.Context;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.test.core.app.ActivityScenario;
@@ -60,6 +61,7 @@ public class TheHomeScreenAfterAMapCrashedTest {
         final ActivityScenario<MapsActivity> scenario = this.home.open();
 
         Eventually.check(() -> onView(withText(R.string.map_provider_crashed)).check(matches(isDisplayed())));
+        Eventually.check(() -> scenario.onActivity(TheHomeScreenAfterAMapCrashedTest::assertInFrontOfTheMap));
         final Activity[] shown = {null};
         scenario.onActivity(activity -> {
             assertTrue(((ViewGroup) activity.findViewById(R.id.map)).getChildAt(0) instanceof MapView);
@@ -68,5 +70,16 @@ public class TheHomeScreenAfterAMapCrashedTest {
         Shot.of(shown[0], "maplibre-crashed");
         assertEquals("the choice itself must stay", MapProviderFactory.PROVIDER_MAPLIBRE,
                 this.settings.getUserSettings().getMapProvider());
+    }
+
+    /** A message bar is a neighbour of the whole screen, and one that lies lower is drawn behind it. */
+    private static void assertInFrontOfTheMap(final MapsActivity activity) {
+        final View screen = activity.findViewById(R.id.map_container);
+        View bar = activity.findViewById(com.google.android.material.R.id.snackbar_text);
+        while (bar.getParent() != screen.getParent()) {
+            bar = (View) bar.getParent();
+        }
+        assertTrue("the message is behind the map", bar.getZ() > screen.getZ());
+        assertEquals("still fading in", 1f, bar.getAlpha(), 0);
     }
 }
