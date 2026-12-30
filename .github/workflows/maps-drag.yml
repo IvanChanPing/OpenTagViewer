@@ -1,0 +1,42 @@
+# Throwaway: lives only on the fork's ci-maps-* branches, never in a pull request.
+name: Drag the map by hand
+on:
+  push:
+    branches: [ci-maps-vulkan]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: zulu
+          java-version: '17'
+          cache: gradle
+      - name: Prepare
+        env:
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          chmod +x ./gradlew
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "MAPS_API_KEY=maps_key_default_value" > secrets.properties
+          [ -n "$DEBUG_KEYSTORE_BASE64" ] || { echo "no fixed signing key"; exit 1; }
+          printf '%s' "$DEBUG_KEYSTORE_BASE64" | base64 -d > app/debug-keystore.jks
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: APK
+        run: |
+          ./gradlew :app:assembleDebug --console=plain
+          cp app/build/outputs/apk/debug/*.apk together.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        env:
+          LIVE_BOX: ${{ secrets.LIVE_BOX }}
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swangle -no-snapshot -noaudio -no-boot-anim
+          script: python3 tools/live_session.py together.apk

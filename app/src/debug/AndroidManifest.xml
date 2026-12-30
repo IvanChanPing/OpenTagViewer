@@ -53,6 +53,7 @@
             </intent-filter>
         </activity>
 
+        <activity android:name="dev.wander.android.opentagviewer.ui.maps.MapDragActivity" android:exported="true" android:theme="@style/Theme.OpenTagViewer" />
     </application>
 
 </manifest>
