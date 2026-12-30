@@ -18,13 +18,16 @@ import android.graphics.Paint;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Base64;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
@@ -37,12 +40,12 @@ import android.webkit.WebViewClient;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 
-import com.google.android.material.color.MaterialColors;
 import com.google.android.material.snackbar.Snackbar;
 
 import org.json.JSONArray;
@@ -60,6 +63,11 @@ import java.util.Map;
 import java.util.function.Function;
 
 import dev.wander.android.opentagviewer.R;
+import dev.wander.android.opentagviewer.db.datastore.UserSettingsDataStore;
+import dev.wander.android.opentagviewer.db.repo.UserSettingsRepository;
+import dev.wander.android.opentagviewer.db.repo.model.UserSettings;
+import dev.wander.android.opentagviewer.ui.extensions.AppAutoCompleteTextView;
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 
 /**
  * iOS Maps, as Apple's public web page draws it: a {@link WebView} on {@code maps.apple.com}.
@@ -71,8 +79,8 @@ import dev.wander.android.opentagviewer.R;
  *
  * <p><b>It depends on a page nobody promised would stay the same.</b> If Apple changes how the page
  * makes its map, the script reports it through {@link Bridge#onFailed}, and a message takes the place
- * of the map, as it does without network. Nothing else in the app depends on this class, so the other
- * providers are unaffected.
+ * of the map, as it does without network, with the other maps to switch to. Nothing else in the app
+ * depends on this class, so the other providers are unaffected.
  *
  * <p><b>The app does not wait for the page.</b> It is told the map is ready straight away, because
  * the history screen loads its day from there and has that day to show with or without a map. What
@@ -111,7 +119,9 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
     private Activity activity;
     private ViewGroup container;
     private WebView webView;
-    private TextView failedMessage;
+    private View failedMessage;
+    private UserSettingsRepository settings;
+    private String chosenMap;
     private LocationManager locationManager;
     private float density = 1;
 
@@ -140,11 +150,22 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         this.webViews = webViews;
     }
 
+    /**
+     * Whether this phone has a WebView. Before Android 8 there is no asking, so there it counts as
+     * present, and {@link #initialize} deals with one that turns out not to be.
+     */
+    public static boolean isAvailable() {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O || WebView.getCurrentWebViewPackage() != null;
+    }
+
     @Override
     public void initialize(Activity activity, int containerViewId, OnMapReadyCallback callback) {
         this.activity = activity;
         this.density = activity.getResources().getDisplayMetrics().density;
         this.locationManager = (LocationManager) activity.getSystemService(Context.LOCATION_SERVICE);
+        this.settings = new UserSettingsRepository(
+                UserSettingsDataStore.getInstance(activity.getApplicationContext()));
+        this.chosenMap = this.settings.getUserSettings().getMapProvider();
         this.container = activity.findViewById(containerViewId);
         if (this.container == null) {
             Log.e(TAG, "Container view not found for id: " + containerViewId);
@@ -204,28 +225,64 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         return true;
     }
 
-    /** Over the page, which by now is a browser's error page or one without a map in it. */
-    private void showFailed() {
+    /**
+     * Say why there is no map, over what is by now a browser's error page or a page without a map in
+     * it, and offer the maps that can be used instead.
+     *
+     * @param reasonOnline what it means when the phone does have a connection
+     */
+    private void showFailed(@StringRes final int reasonOnline) {
         this.loadFailed = true;
         if (this.failedMessage == null) {
-            final TextView message = new TextView(this.activity);
-            message.setText(R.string.map_provider_apple_web_failed);
-            message.setGravity(Gravity.CENTER);
-            message.setTextColor(MaterialColors.getColor(
-                    this.container, com.google.android.material.R.attr.colorOnSurface));
-            message.setBackgroundColor(MaterialColors.getColor(
-                    this.container, com.google.android.material.R.attr.colorSurface));
-            // Or a tap would go through to the page underneath.
-            message.setClickable(true);
-            this.container.addView(message, new ViewGroup.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            this.failedMessage = message;
+            this.failedMessage = this.activity.getLayoutInflater()
+                    .inflate(R.layout.map_unavailable, this.container, false);
+            this.container.addView(this.failedMessage);
             this.padFailedMessage();
+
+            final Map<String, String> others = this.otherMaps();
+            final AppAutoCompleteTextView dropdown =
+                    this.failedMessage.findViewById(R.id.map_unavailable_dropdown);
+            dropdown.setSimpleItems(others.keySet().toArray(new String[0]));
+            dropdown.setOnItemClickListener((parent, row, position, id) ->
+                    this.switchTo(others.get(parent.getItemAtPosition(position).toString())));
         }
+        this.failedMessage.<TextView>findViewById(R.id.map_unavailable_reason)
+                .setText(this.isOnline() ? reasonOnline : R.string.map_provider_apple_web_offline);
         this.failedMessage.bringToFront();
     }
 
-    /** Keeps the text in the part of the map the app's own sheets and cards leave free. */
+    /** The maps that work without setting anything up first: the name of each, and the provider. */
+    private Map<String, String> otherMaps() {
+        final Map<String, String> maps = new LinkedHashMap<>();
+        if (MapProviderFactory.PROVIDER_GOOGLE.equals(MapProviderFactory.effectiveProvider(
+                this.activity, MapProviderFactory.PROVIDER_GOOGLE))) {
+            maps.put(this.activity.getString(R.string.map_provider_google), MapProviderFactory.PROVIDER_GOOGLE);
+        }
+        if (this.settings.getUserSettings().hasAmapApiKey()) {
+            maps.put(this.activity.getString(R.string.map_provider_amap), MapProviderFactory.PROVIDER_AMAP);
+        }
+        maps.put(this.activity.getString(R.string.map_provider_osm), MapProviderFactory.PROVIDER_OSM);
+        return maps;
+    }
+
+    /** The same as choosing it in Settings: save it, then build the screen again with it. */
+    private void switchTo(final String provider) {
+        final UserSettings changed = this.settings.getUserSettings();
+        changed.setMapProvider(provider);
+        final var async = this.settings.storeUserSettings(changed)
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(this.activity::recreate,
+                        error -> Log.e(TAG, "Could not save the map provider", error));
+    }
+
+    private boolean isOnline() {
+        final ConnectivityManager connectivity = this.activity.getSystemService(ConnectivityManager.class);
+        final Network network = connectivity.getActiveNetwork();
+        final NetworkCapabilities can = network == null ? null : connectivity.getNetworkCapabilities(network);
+        return can != null && can.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    /** Keeps the message in the part of the map the app's own sheets and cards leave free. */
     private void padFailedMessage() {
         if (this.failedMessage != null) {
             final int margin = Math.round(MESSAGE_MARGIN_DP * this.density);
@@ -275,7 +332,7 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
             if (request.isForMainFrame()) {
                 Log.w(TAG, "Could not load " + PAGE + ": " + error.getDescription());
-                showFailed();
+                showFailed(R.string.map_provider_apple_web_unreachable);
             }
         }
 
@@ -285,7 +342,7 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
             if (view == webView && !destroyed) {
                 removeWebView();
                 if (!createWebView()) {
-                    showFailed();
+                    showFailed(R.string.map_provider_needs_webview);
                 }
             }
             // Returning false would end this app's process as well.
@@ -313,7 +370,7 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         @JavascriptInterface
         public void onFailed(final String reason) {
             Log.e(TAG, "The iOS Maps page could not be used: " + reason);
-            main.post(AppleWebMapProvider.this::showFailed);
+            main.post(() -> showFailed(R.string.map_provider_apple_web_changed));
         }
 
         @JavascriptInterface
@@ -689,6 +746,11 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
 
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
+        if (!this.settings.getUserSettings().getMapProvider().equals(this.chosenMap)) {
+            // Another map was chosen on the history screen, which this one is underneath.
+            this.activity.recreate();
+            return;
+        }
         this.resumed = true;
         if (this.webView != null) {
             this.webView.onResume();

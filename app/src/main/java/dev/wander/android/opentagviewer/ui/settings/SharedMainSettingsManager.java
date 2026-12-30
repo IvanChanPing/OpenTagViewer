@@ -184,7 +184,8 @@ public class SharedMainSettingsManager {
                 this.context.getString(R.string.map_provider_apple_web)
         };
 
-        mapProviderDropdown.setSimpleItems(providerLabels);
+        mapProviderDropdown.setAdapter(MapProviderAdapter.forThisPhone(
+                this.context, MapProviderAdapter.DROPDOWN_ROW, List.of(providerLabels)));
         this.setupCurrentMapProviderPretty();
 
         mapProviderDropdown.setOnItemClickListener((parent, view, position, id) -> {

@@ -91,7 +91,9 @@ import dev.wander.android.opentagviewer.service.web.GithubRawUtilityFilesService
 import dev.wander.android.opentagviewer.service.web.sidestore.AnisetteServerSuggestion;
 import dev.wander.android.opentagviewer.ui.compat.WindowPaddingUtil;
 import dev.wander.android.opentagviewer.ui.settings.AmapApiKeyDialog;
+import dev.wander.android.opentagviewer.ui.settings.AppleWebMapDialog;
 import dev.wander.android.opentagviewer.ui.settings.HistoryRetentionRow;
+import dev.wander.android.opentagviewer.ui.settings.MapProviderAdapter;
 import dev.wander.android.opentagviewer.ui.settings.SharedMainSettingsManager;
 import dev.wander.android.opentagviewer.ui.extensions.AppAutoCompleteTextView;
 import dev.wander.android.opentagviewer.update.UpdateSettingsRow;
@@ -637,11 +639,17 @@ public class SettingsActivity extends AppCompatActivity {
                             return;
                         }
 
+                        if ("apple_web".equals(selectedProvider) && !selectedProvider.equals(currentProvider)) {
+                            AppleWebMapDialog.show(this, () -> this.updateMapProvider(selectedProvider), () -> {});
+                            return;
+                        }
+
                         this.updateMapProvider(selectedProvider);
                     }
                 })
                 .setNegativeButton(R.string.cancel, null)
-                .setSingleChoiceItems(providerChoices.toArray(new CharSequence[0]), currentOption, null);
+                .setSingleChoiceItems(MapProviderAdapter.forThisPhone(
+                        this, MapProviderAdapter.DIALOG_ROW, providerChoices), currentOption, null);
         
         builder.show();
     }
