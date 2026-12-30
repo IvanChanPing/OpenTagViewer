@@ -61,6 +61,7 @@ import dev.wander.android.opentagviewer.db.datastore.UserSettingsDataStore;
 import dev.wander.android.opentagviewer.db.repo.UserAuthRepository;
 import dev.wander.android.opentagviewer.db.repo.UserSettingsRepository;
 import dev.wander.android.opentagviewer.db.repo.model.UserSettings;
+import dev.wander.android.opentagviewer.onboarding.OnboardingRecord;
 import dev.wander.android.opentagviewer.python.AppleAuthService;
 import dev.wander.android.opentagviewer.python.AppDependencies;
 import dev.wander.android.opentagviewer.python.PythonAccountLoginException;
@@ -374,6 +375,10 @@ public class AppleLoginActivity extends AppCompatActivity {
         // Consumed, so that rotating the device - or coming back to this screen later - does
         // not re-announce something the user has already read and acted on.
         this.getIntent().removeExtra(EXTRA_SESSION_EXPIRED);
+        // They have been through the welcome step, even if that was before OnboardingRecord
+        // existed. Kept as the page rather than read from the extra, which is gone by the time
+        // handleAuth decides.
+        this.getUiState().setCurrentPage(PAGE.LOGIN);
 
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.session_expired_title)
@@ -550,9 +555,15 @@ public class AppleLoginActivity extends AppCompatActivity {
             .subscribe(status -> {
                 this.hideLoading();
 
+                // A new install starts at the language and the map. Only with local Anisette:
+                // with a server, that step is the one for a server that does not answer.
+                final boolean welcomeFirst = !state.hasSpecifiedCurrentPage()
+                        && this.localAnisetteStatus.state() == AnisetteStatus.State.READY
+                        && !new OnboardingRecord(this).done();
+
                 // Nothing here is navigation - it is the screen being drawn, or restored after
                 // a rotation. Animating it would replay steps the user did not just take.
-                if (status == SETUP_STATUS.OK && (!state.hasSpecifiedCurrentPage() || state.getCurrentPage() == PAGE.LOGIN)) {
+                if (status == SETUP_STATUS.OK && !welcomeFirst && (!state.hasSpecifiedCurrentPage() || state.getCurrentPage() == PAGE.LOGIN)) {
                     this.binding.setAllowServerConfNext(true);
                     this.sharedMainSettingsManager.showAnisetteTestStatus(OK);
                     this.sharedMainSettingsManager.setAnisetteTextFieldError(null);
