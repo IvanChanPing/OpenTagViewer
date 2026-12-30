@@ -116,7 +116,7 @@ public class MapProviderFactory {
     /** {@link #effectiveProvider} once the key has been read. */
     static String providerFor(final String providerType, final String googleMapsKey) {
         if (PROVIDER_AMAP.equals(providerType) || PROVIDER_OSM.equals(providerType)
-                || PROVIDER_APPLE_WEB.equals(providerType))
+                || PROVIDER_APPLE_WEB.equals(providerType)
                 || PROVIDER_MAPLIBRE.equals(providerType)) {
             return providerType;
         }
