@@ -587,27 +587,28 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
 
     @Override
     public void onStart(@NonNull LifecycleOwner owner) {
+        // Left and come back to before it had drawn, so it is still starting.
+        if (!this.drawn) {
+            this.startGuard.started();
+        }
         this.mapView.onStart();
     }
 
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
-        // Left and come back to before it had drawn, so it is still starting.
-        if (!this.drawn) {
-            this.startGuard.started();
-        }
         this.mapView.onResume();
     }
 
     @Override
     public void onPause(@NonNull LifecycleOwner owner) {
-        // Closing the app while the map loads is not a crash.
-        this.startGuard.finished();
         this.mapView.onPause();
     }
 
     @Override
     public void onStop(@NonNull LifecycleOwner owner) {
+        // Closing the app while the map loads is not a crash. Not already on pause: with a dialog or
+        // a see-through window over it the map is paused, still in view, and still starting.
+        this.startGuard.finished();
         this.mapView.onStop();
     }
 

@@ -1,5 +1,7 @@
 package dev.wander.android.opentagviewer.ui.maps;
 
+import java.util.UUID;
+
 /**
  * Remembers that a map was being started, so a map that kills the process is not started again on
  * every launch.
@@ -15,7 +17,8 @@ package dev.wander.android.opentagviewer.ui.maps;
  * {@link #started} and {@link #finished} where that one has {@code around}.
  *
  * <p>The record names the attempt: only one for the same map, app version and library version
- * counts, so an update of either tries once more.
+ * counts, so an update of either tries once more. It also names the start, because two screens can
+ * each have a map and swap places: the one that leaves must not remove the record of the other.
  *
  * <p>Plain Java, so the decision is tested on the JVM.
  */
@@ -33,11 +36,12 @@ final class MapStartGuard {
 
     private final Store store;
     private final String attempt;
-    private boolean starting = false;
+    private final String thisStart;
 
     MapStartGuard(final Store store, final String attempt) {
         this.store = store;
         this.attempt = attempt;
+        this.thisStart = attempt + "#" + UUID.randomUUID();
     }
 
     static String attemptFor(final String provider, final int appVersionCode, final String libraryVersion) {
@@ -50,7 +54,7 @@ final class MapStartGuard {
         if (recorded == null) {
             return false;
         }
-        if (recorded.equals(this.attempt)) {
+        if (recorded.startsWith(this.attempt + "#")) {
             return true;
         }
         // The app or the library has changed since.
@@ -59,21 +63,14 @@ final class MapStartGuard {
     }
 
     void started() {
-        if (!this.starting) {
-            this.starting = true;
-            this.store.set(this.attempt);
+        if (!this.thisStart.equals(this.store.get())) {
+            this.store.set(this.thisStart);
         }
     }
 
-    /**
-     * The map has drawn, or the user left before it could.
-     *
-     * <p>Does nothing unless this guard has a start open: a screen is destroyed after the one
-     * beneath it has resumed, and must not remove the record that one has just written.
-     */
+    /** The map has drawn, or the user left before it could. */
     void finished() {
-        if (this.starting) {
-            this.starting = false;
+        if (this.thisStart.equals(this.store.get())) {
             this.store.clear();
         }
     }

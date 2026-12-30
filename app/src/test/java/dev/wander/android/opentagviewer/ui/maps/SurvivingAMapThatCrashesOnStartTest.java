@@ -74,7 +74,7 @@ public class SurvivingAMapThatCrashesOnStartTest {
     public void closingTheAppWhileTheMapLoadsIsNotACrash() {
         final MapStartGuard guard = this.launch();
         guard.started();
-        guard.finished(); // onPause; Android then ends the process without another word
+        guard.finished(); // onStop; Android then ends the process without another word
 
         assertFalse(this.launch().previousStartCrashed());
     }
@@ -83,23 +83,25 @@ public class SurvivingAMapThatCrashesOnStartTest {
     public void aCrashAfterComingBackToAMapThatHadNotDrawnCounts() {
         final MapStartGuard guard = this.launch();
         guard.started();
-        guard.finished(); // onPause
-        guard.started(); // onResume
+        guard.finished(); // onStop
+        guard.started(); // onStart
 
         assertTrue(this.launch().previousStartCrashed());
     }
 
-    /** Going back from the history screen: the map beneath resumes first, then history is destroyed. */
+    /** The history screen opens over the map, or closes: the new one starts before the old one stops. */
     @Test
-    public void aScreenThatHasLeftDoesNotRemoveTheRecordOfTheNextOne() {
-        final MapStartGuard history = this.launch();
-        history.started();
-        history.finished(); // onPause
+    public void aScreenThatLeavesDoesNotRemoveTheRecordOfTheNextOne() {
+        final MapStartGuard leaving = this.launch();
+        leaving.started();
 
-        this.launch().started(); // the map screen's onResume
-        history.finished(); // onDestroy
+        final MapStartGuard next = this.launch();
+        next.started();
+        leaving.finished();
+        assertTrue("the next one is still starting", this.launch().previousStartCrashed());
 
-        assertTrue(this.launch().previousStartCrashed());
+        next.finished();
+        assertFalse(this.launch().previousStartCrashed());
     }
 
     @Test
@@ -116,7 +118,7 @@ public class SurvivingAMapThatCrashesOnStartTest {
         for (final String earlier : new String[]{
                 MapStartGuard.attemptFor(MAPLIBRE, 6, "13.9.0"),
                 MapStartGuard.attemptFor(MAPLIBRE, 7, "13.8.1")}) {
-            this.disk.value = earlier;
+            new MapStartGuard(this.disk, earlier).started();
 
             assertEquals(earlier, MAPLIBRE, this.mapShownFor(MAPLIBRE));
             assertNull("the old record should be gone", this.disk.value);
