@@ -31,7 +31,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import dev.wander.android.opentagviewer.R;
 import dev.wander.android.opentagviewer.Shot;
 import dev.wander.android.opentagviewer.ui.TestHostActivity;
-import androidx.test.espresso.NoMatchingViewException;
 
 /** iOS Maps in the list of maps: greyed out on a phone that cannot show it, explained on one that can. */
 @RunWith(AndroidJUnit4.class)
@@ -65,8 +64,10 @@ public class ChoosingIosMapsTest {
                     .setSingleChoiceItems(new MapProviderAdapter(activity, MapProviderAdapter.DIALOG_ROW,
                             List.of("OpenStreetMap", "iOS Maps"), Map.of("iOS Maps", REASON)), 0, null)
                     .show());
+            final View[] shown = {null};
             onView(withText("iOS Maps\n" + REASON)).inRoot(isDialog()).check(matches(isDisplayed()))
-                    .check((view, missing) -> Shot.ofTheWindowOf(view, "ios-maps-greyed-out"));
+                    .check((view, missing) -> shown[0] = view);
+            Shot.ofTheWindowOf(shown[0], "ios-maps-greyed-out");
         }
     }
 
@@ -76,10 +77,11 @@ public class ChoosingIosMapsTest {
             final AtomicReference<String> answer = new AtomicReference<>();
 
             scenario.onActivity(activity -> this.ask(activity, answer));
+            final View[] shown = {null};
             onView(withText(R.string.map_provider_apple_web_about)).inRoot(isDialog())
                     .check(matches(isDisplayed()))
-                    .check((final View view, final NoMatchingViewException missing) ->
-                            Shot.ofTheWindowOf(view, "ios-maps-about"));
+                    .check((view, missing) -> shown[0] = view);
+            Shot.ofTheWindowOf(shown[0], "ios-maps-about");
             onView(withText(R.string.map_provider_apple_web_use)).inRoot(isDialog()).perform(click());
             assertEquals("use", answer.get());
 

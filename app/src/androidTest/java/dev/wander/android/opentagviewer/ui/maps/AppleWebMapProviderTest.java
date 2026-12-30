@@ -15,6 +15,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeNotNull;
 
+import android.app.Activity;
 import android.content.Context;
 import android.util.AndroidRuntimeException;
 import android.view.View;
@@ -129,7 +130,9 @@ public class AppleWebMapProviderTest {
             MapProviderFactory.replaceWith(() -> new AppleWebMapProvider(OfflineWebView::new));
             final ActivityScenario<MapsActivity> scenario = home.open();
             Eventually.check(() -> onView(withId(R.id.map_unavailable_reason)).check(matches(isDisplayed())));
-            scenario.onActivity(activity -> Shot.of(activity, "ios-maps-unavailable"));
+            final Activity[] shown = {null};
+            scenario.onActivity(activity -> shown[0] = activity);
+            Shot.of(shown[0], "ios-maps-unavailable");
 
             onView(withId(R.id.map_unavailable_dropdown)).perform(click());
             onView(withText(R.string.map_provider_osm)).inRoot(isPlatformPopup()).perform(click());
