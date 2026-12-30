@@ -491,4 +491,13 @@ Wenn Apple die Anfrage lediglich abgelehnt hat, lohnt es sich, zu warten und es 
     <string name="login_continue">Weiter</string>
     <string name="login_back">Zurück</string>
     <string name="login_server_connected">Verbunden</string>
+    <string name="map_provider_apple_web">iOS Karten (experimentell)</string>
+    <string name="map_provider_apple_web_no_webview">iOS Karten benötigt Android System WebView, das auf diesem Smartphone fehlt oder deaktiviert ist. Stattdessen wird OpenStreetMap angezeigt.</string>
+    <string name="map_provider_needs_webview">Benötigt Android System WebView</string>
+    <string name="map_provider_apple_web_about">Diese Karte nutzt die Website von Apple. Wenn Apple sie ändert, funktioniert die Karte möglicherweise nicht mehr. In den Einstellungen kannst du jederzeit eine andere Karte wählen.</string>
+    <string name="map_provider_apple_web_use">iOS Karten verwenden</string>
+    <string name="map_provider_use_another">Andere Karte verwenden</string>
+    <string name="map_provider_apple_web_offline">Du bist offline, daher kann iOS Karten nicht geladen werden.</string>
+    <string name="map_provider_apple_web_unreachable">Die Kartenseite von Apple antwortet gerade nicht.</string>
+    <string name="map_provider_apple_web_changed">iOS Karten funktioniert gerade nicht. Möglicherweise hat Apple die Seite geändert.</string>
 </resources>

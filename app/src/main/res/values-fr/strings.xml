@@ -491,4 +491,13 @@ Si Apple a simplement refusé la requête, il vaut mieux attendre et réessayer.
     <string name="login_continue">Continuer</string>
     <string name="login_back">Retour</string>
     <string name="login_server_connected">Connecté</string>
+    <string name="map_provider_apple_web">iOS Plans (expérimental)</string>
+    <string name="map_provider_apple_web_no_webview">iOS Plans nécessite Android System WebView, absent ou désactivé sur ce téléphone. OpenStreetMap est affiché à la place.</string>
+    <string name="map_provider_needs_webview">Nécessite Android System WebView</string>
+    <string name="map_provider_apple_web_about">Cette carte utilise le site web d\'Apple. Si Apple le modifie, la carte peut cesser de fonctionner. Vous pouvez changer de carte à tout moment dans les paramètres.</string>
+    <string name="map_provider_apple_web_use">Utiliser iOS Plans</string>
+    <string name="map_provider_use_another">Utiliser une autre carte</string>
+    <string name="map_provider_apple_web_offline">Vous êtes hors ligne, iOS Plans ne peut donc pas se charger.</string>
+    <string name="map_provider_apple_web_unreachable">La page de cartes d\'Apple ne répond pas pour le moment.</string>
+    <string name="map_provider_apple_web_changed">iOS Plans ne fonctionne pas pour le moment. Apple a peut-être modifié sa page.</string>
 </resources>
