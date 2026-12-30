@@ -23,11 +23,6 @@ import org.maplibre.android.RenderingEngine;
 import org.maplibre.android.WellKnownTileServer;
 import org.maplibre.android.maps.Style;
 import org.maplibre.android.snapshotter.MapSnapshotter;
-import org.maplibre.android.style.layers.FillLayer;
-import org.maplibre.android.style.layers.LineLayer;
-import org.maplibre.android.style.layers.PropertyFactory;
-import org.maplibre.android.style.layers.SymbolLayer;
-import org.maplibre.android.style.sources.GeoJsonSource;
 
 import java.io.File;
 
@@ -56,11 +51,19 @@ public final class VulkanTrialService extends Service {
     static final int DIE_INSTEAD = 4;
 
     private static final int SIZE = 64;
-    private static final String SHAPES = "shapes";
     private static final String DOT = "dot";
-    private static final String EMPTY_STYLE = "{\"version\":8,\"sources\":{},\"layers\":[]}";
-    private static final String SQUARE = "{\"type\":\"Polygon\",\"coordinates\":"
-            + "[[[-20,-20],[20,-20],[20,20],[-20,20],[-20,-20]]]}";
+
+    /**
+     * Everything is in the text, not added to it: MapLibre reads it while the snapshotter is still
+     * being made, which then cannot take a source or a layer yet (maplibre-native #4606).
+     */
+    private static final String STYLE = ("{'version':8,'sources':{'square':{'type':'geojson','data':"
+            + "{'type':'Polygon','coordinates':[[[-20,-20],[20,-20],[20,20],[-20,20],[-20,-20]]]}}},'layers':["
+            + "{'id':'area','type':'fill','source':'square','paint':{'fill-color':'#0f0'}},"
+            + "{'id':'line','type':'line','source':'square','paint':{'line-width':4}},"
+            + "{'id':'dashes','type':'line','source':'square','paint':{'line-width':2,'line-dasharray':[1,1]}},"
+            + "{'id':'icon','type':'symbol','source':'square','layout':{'icon-image':'" + DOT + "'},"
+            + "'paint':{'icon-color':'#00f'}}]}").replace('\'', '"');
 
     /** Kept, or it could be collected before it has drawn. */
     private MapSnapshotter snapshotter;
@@ -97,20 +100,8 @@ public final class VulkanTrialService extends Service {
         this.snapshotter = new MapSnapshotter(context, new MapSnapshotter.Options(SIZE, SIZE)
                 .withLogo(false)
                 .withAttribution(false)
-                .withStyleBuilder(new Style.Builder().fromJson(EMPTY_STYLE)
-                        .withImage(DOT, dot, true)
-                        .withSource(new GeoJsonSource(SHAPES, SQUARE))
-                        .withLayers(
-                                new FillLayer("area", SHAPES).withProperties(
-                                        PropertyFactory.fillColor(Color.GREEN)),
-                                new LineLayer("line", SHAPES).withProperties(
-                                        PropertyFactory.lineWidth(4f)),
-                                new LineLayer("dashes", SHAPES).withProperties(
-                                        PropertyFactory.lineWidth(2f),
-                                        PropertyFactory.lineDasharray(new Float[]{1f, 1f})),
-                                new SymbolLayer("icon", SHAPES).withProperties(
-                                        PropertyFactory.iconImage(DOT),
-                                        PropertyFactory.iconColor(Color.BLUE)))));
+                .withStyleBuilder(new Style.Builder().fromJson(STYLE)));
+        this.snapshotter.addImage(DOT, dot, true);
         this.snapshotter.start(snapshot -> {
             Log.i(TAG, "Vulkan drew a map in a separate process");
             answer(replyTo, DREW);
