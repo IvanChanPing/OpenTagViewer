@@ -31,9 +31,8 @@
     <string name="login_failed_x">Fehler bei der Anmeldung: %1$s</string>
     <string name="email_or_phone_number">E-Mail oder Telefonnummer</string>
     <string name="password">Passwort</string>
-    <string name="apple_account">Apple-Konto</string>
     <string name="login">Einloggen</string>
-    <string name="welcome">Willkommen !</string>
+    <string name="welcome">Willkommen</string>
     <string name="auth_by_sms_to_x">SMS (%1$s)</string>
     <string name="auth_by_trusted_device">Vertrauenswürdiges Gerät</string>
     <string name="choose_your_server">Wähle deinen Server aus</string>
@@ -486,4 +485,10 @@ Wenn Apple die Anfrage lediglich abgelehnt hat, lohnt es sich, zu warten und es 
     <string name="erase_all_data_confirm_message">Alle Tags auf diesem Telefon werden gelöscht, samt Schlüsseln und Standortverlauf, ebenso die Importe, aus denen sie stammen, und die iCloud-Verknüpfung. Du wirst von deinem Apple-Konto abgemeldet. Deine Einstellungen bleiben erhalten.\n\nDas lässt sich nicht rückgängig machen. Ein aus einer Datei importierter Tag kommt nur zurück, wenn du diese Datei erneut importierst.\n\nDie App wird dadurch nicht aus deinem Apple-Konto entfernt. Das muss auf einem Apple-Gerät geschehen.</string>
     <string name="erase_all_data_confirm_button">Löschen</string>
     <string name="error_erasing_data">Es konnte nicht alles auf diesem Telefon gelöscht werden, daher bist du weiterhin angemeldet. Deine Tags sind noch da, die iCloud-Verknüpfung ist aber möglicherweise schon gelöscht. Versuche es erneut.</string>
+    <string name="login_setup_subtitle">OpenTagViewer einrichten</string>
+    <string name="login_sign_in_title">Anmelden</string>
+    <string name="login_sign_in_subtitle">Mit deinem Apple Account</string>
+    <string name="login_continue">Weiter</string>
+    <string name="login_back">Zurück</string>
+    <string name="login_server_connected">Verbunden</string>
 </resources>
