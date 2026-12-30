@@ -9,6 +9,7 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Activity;
 import android.content.Context;
 import android.view.ViewGroup;
 
@@ -59,10 +60,12 @@ public class TheHomeScreenAfterAMapCrashedTest {
         final ActivityScenario<MapsActivity> scenario = this.home.open();
 
         Eventually.check(() -> onView(withText(R.string.map_provider_crashed)).check(matches(isDisplayed())));
+        final Activity[] shown = {null};
         scenario.onActivity(activity -> {
             assertTrue(((ViewGroup) activity.findViewById(R.id.map)).getChildAt(0) instanceof MapView);
-            Shot.of(activity, "maplibre-crashed");
+            shown[0] = activity;
         });
+        Shot.of(shown[0], "maplibre-crashed");
         assertEquals("the choice itself must stay", MapProviderFactory.PROVIDER_MAPLIBRE,
                 this.settings.getUserSettings().getMapProvider());
     }
