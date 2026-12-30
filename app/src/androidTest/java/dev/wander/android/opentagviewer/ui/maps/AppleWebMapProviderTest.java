@@ -156,4 +156,34 @@ public class AppleWebMapProviderTest {
                     .check(matches(isDisplayed())));
         }
     }
+
+    @Test
+    public void theHomeScreenSaysThatTheWebViewIsMissing() {
+        final AMapWithTagsOnIt home = new AMapWithTagsOnIt().seed("Bike");
+        try {
+            MapProviderFactory.replaceWith(() -> new AppleWebMapProvider(context -> {
+                throw new AndroidRuntimeException("No WebView installed");
+            }));
+            final ActivityScenario<MapsActivity> scenario = home.open();
+            Eventually.check(() -> onView(withText(R.string.map_provider_apple_web_no_webview))
+                    .check(matches(isDisplayed())));
+            Eventually.check(() -> scenario.onActivity(AppleWebMapProviderTest::assertInFrontOfTheMap));
+            final Activity[] shown = {null};
+            scenario.onActivity(activity -> shown[0] = activity);
+            Shot.of(shown[0], "ios-maps-no-webview");
+        } finally {
+            home.putItBack();
+        }
+    }
+
+    /** A message bar is a neighbour of the whole screen, and one that lies lower is drawn behind it. */
+    private static void assertInFrontOfTheMap(final MapsActivity activity) {
+        final View screen = activity.findViewById(R.id.map_container);
+        View bar = activity.findViewById(com.google.android.material.R.id.snackbar_text);
+        while (bar.getParent() != screen.getParent()) {
+            bar = (View) bar.getParent();
+        }
+        assertTrue("the message is behind the map", bar.getZ() > screen.getZ());
+        assertEquals("still fading in", 1f, bar.getAlpha(), 0);
+    }
 }
