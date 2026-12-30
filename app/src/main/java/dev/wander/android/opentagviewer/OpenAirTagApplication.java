@@ -12,6 +12,7 @@ import com.chaquo.python.android.AndroidPlatform;
 import com.google.android.material.color.DynamicColors;
 
 import dev.wander.android.opentagviewer.anisette.AppleLibraryProbeService;
+import dev.wander.android.opentagviewer.ui.maps.VulkanTrialService;
 import dev.wander.android.opentagviewer.anisette.MacAdiService;
 import dev.wander.android.opentagviewer.db.datastore.UserSettingsDataStore;
 import dev.wander.android.opentagviewer.db.repo.LocationHistoryRetention;
@@ -40,7 +41,8 @@ public class OpenAirTagApplication extends Application {
         // Starting Python there would unpack Chaquopy's assets from two processes at once, and
         // resuming the background scan would start a second scanner. See AppleLibraryProbeService.
         // The emulated Mac's process is the same: it exists to run one emulator. See MacAdiService.
-        if (isTheAppleLibraryProbe() || isTheEmulatedMac()) {
+        // So is the one that draws a map with Vulkan. See VulkanTrialService.
+        if (isTheAppleLibraryProbe() || isTheEmulatedMac() || isTheVulkanTrial()) {
             return;
         }
 
@@ -67,6 +69,10 @@ public class OpenAirTagApplication extends Application {
 
     private boolean isTheEmulatedMac() {
         return this.processName().endsWith(MacAdiService.PROCESS_SUFFIX);
+    }
+
+    private boolean isTheVulkanTrial() {
+        return this.processName().endsWith(VulkanTrialService.PROCESS_SUFFIX);
     }
 
     private String processName() {

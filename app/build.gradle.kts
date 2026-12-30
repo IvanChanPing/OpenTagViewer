@@ -578,8 +578,8 @@ dependencies {
     // OpenStreetMap via osmdroid: no API key, direct dependency (unlike AMap, which is loaded
     // reflectively for licensing reasons this library has none of).
     implementation(libs.osmdroid.android)
-    // MapLibre draws the styles in assets/maplibre. No API key either. The OpenGL package, because
-    // the plain one needs Vulkan and not every phone this app supports has it.
+    // MapLibre draws the styles in assets/maplibre. No API key either. The package with both OpenGL
+    // and Vulkan, because not every phone this app supports has Vulkan. See VulkanTrial.
     implementation(libs.maplibre.android)
     constraints {
         implementation(libs.kotlinx.coroutines.core) {

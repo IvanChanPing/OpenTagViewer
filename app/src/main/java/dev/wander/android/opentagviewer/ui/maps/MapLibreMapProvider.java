@@ -8,11 +8,13 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.PointF;
 import android.graphics.RectF;
+import android.os.Build;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
@@ -25,6 +27,8 @@ import androidx.lifecycle.LifecycleOwner;
 
 import org.maplibre.android.BuildConfig;
 import org.maplibre.android.MapLibre;
+import org.maplibre.android.RenderingEngine;
+import org.maplibre.android.WellKnownTileServer;
 import org.maplibre.android.camera.CameraUpdate;
 import org.maplibre.android.camera.CameraUpdateFactory;
 import org.maplibre.android.geometry.LatLng;
@@ -79,6 +83,11 @@ import java.util.stream.Collectors;
  * {@link #startGuard} records each start until the first frame is there, and
  * {@link MapProviderFactory#effectiveProvider} opens another map when the last start never got
  * that far.
+ *
+ * <p><b>Vulkan where it works, OpenGL everywhere else.</b> The first start is always OpenGL. Once
+ * that map is there, {@link VulkanTrial} finds out whether this phone can do it with Vulkan, for the
+ * next launch to use. A start with Vulkan that crashes puts the phone back on OpenGL, and only a
+ * crash with OpenGL opens another map.
  */
 public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserver {
     private static final String TAG = MapLibreMapProvider.class.getSimpleName();
@@ -102,11 +111,20 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
 
     private static final String PREFERENCES = "map_start";
     private static final String KEY_STARTING = "starting";
+    private static final String KEY_STARTING_VULKAN = "starting_vulkan";
+    private static final String KEY_VULKAN_TRIAL = "vulkan_trial";
     private static final String THIS_PROCESS = UUID.randomUUID().toString();
 
     private static final int DEFAULT_PIN_COLOR = 0xFFEA4335;
     private static final int TAP_SLOP_DP = 6;
     private static final int ATTRIBUTION_MARGIN_DP = 4;
+
+    /** What MapLibre itself asks of a phone before it uses Vulkan: 1.0.3. */
+    private static final int VULKAN_VERSION = 0x400003;
+
+    /** Chosen once, because MapLibre loads one or the other for as long as the process lives. */
+    private static RenderingEngine.Type engine;
+    private static boolean vulkanTrialStarted = false;
 
     private final Map<String, MapMarker> markers = new LinkedHashMap<>();
     private final Map<String, Float> markerZIndices = new HashMap<>();
@@ -142,17 +160,20 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
         this.startGuard.started();
 
         // Has to come before the first MapView.
-        MapLibre.getInstance(activity);
+        MapLibre.getInstance(activity, null, WellKnownTileServer.MapLibre, engine(activity));
         this.mapView = new MapView(activity);
         this.mapView.onCreate(null);
         this.container.addView(this.mapView, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // Not before there is a style: until then a frame is empty and has tried next to nothing.
+        // With Vulkan not before everything is there, because its drivers crash on the first use of
+        // each kind of layer, and being wrong about that costs no more than going back to OpenGL.
         this.mapView.addOnDidFinishRenderingFrameListener((fully, encodingTime, renderingTime) -> {
-            if (!this.drawn && this.style != null) {
+            if (!this.drawn && this.style != null && (fully || engine(activity) == RenderingEngine.Type.OPENGL)) {
                 this.drawn = true;
                 this.startGuard.finished();
+                tryVulkanForNextTime(activity.getApplicationContext());
             }
         });
 
@@ -181,39 +202,75 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
         }
     }
 
-    /**
-     * The record of this map being started. {@code commit()}, never {@code apply()}: the process may
-     * be about to die, and what {@code apply()} has not written yet dies with it.
-     */
+    private static synchronized RenderingEngine.Type engine(final Context context) {
+        if (engine == null) {
+            engine = vulkanTrial(context).mayUse(startGuard(context, RenderingEngine.Type.VULKAN, THIS_PROCESS))
+                    ? RenderingEngine.Type.VULKAN : RenderingEngine.Type.OPENGL;
+            Log.i(TAG, "MapLibre draws with " + engine);
+        }
+        return engine;
+    }
+
+    private static VulkanTrial vulkanTrial(final Context context) {
+        return new VulkanTrial(storeOf(context, KEY_VULKAN_TRIAL), VulkanTrial.subjectFor(
+                dev.wander.android.opentagviewer.BuildConfig.VERSION_CODE,
+                BuildConfig.MAPLIBRE_VERSION_STRING, Build.FINGERPRINT));
+    }
+
+    private static void tryVulkanForNextTime(final Context context) {
+        final VulkanTrial trial = vulkanTrial(context);
+        if (vulkanTrialStarted || !trial.isDue() || !context.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_VULKAN_HARDWARE_VERSION, VULKAN_VERSION)) {
+            return;
+        }
+        vulkanTrialStarted = true;
+        VulkanTrialRun.start(context, trial::record);
+    }
+
     static MapStartGuard startGuard(final Context context) {
         return startGuard(context, THIS_PROCESS);
     }
 
     @VisibleForTesting
     static MapStartGuard startGuard(final Context context, final String process) {
+        return startGuard(context, engine(context), process);
+    }
+
+    /** The record of this map being started with that engine. */
+    private static MapStartGuard startGuard(final Context context, final RenderingEngine.Type engine,
+                                            final String process) {
+        return new MapStartGuard(
+                storeOf(context, engine == RenderingEngine.Type.VULKAN ? KEY_STARTING_VULKAN : KEY_STARTING),
+                MapStartGuard.attemptFor(MapProviderFactory.PROVIDER_MAPLIBRE,
+                        dev.wander.android.opentagviewer.BuildConfig.VERSION_CODE,
+                        BuildConfig.MAPLIBRE_VERSION_STRING), process);
+    }
+
+    /**
+     * {@code commit()}, never {@code apply()}: the process may be about to die, and what
+     * {@code apply()} has not written yet dies with it.
+     */
+    private static MapStartGuard.Store storeOf(final Context context, final String key) {
         final SharedPreferences preferences =
                 context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
-        final MapStartGuard.Store store = new MapStartGuard.Store() {
+        return new MapStartGuard.Store() {
             @Override
             public String get() {
-                return preferences.getString(KEY_STARTING, null);
+                return preferences.getString(key, null);
             }
 
             @Override
             public void set(final String attempt) {
-                if (!preferences.edit().putString(KEY_STARTING, attempt).commit()) {
+                if (!preferences.edit().putString(key, attempt).commit()) {
                     Log.w(TAG, "Could not record that the map is starting; a crash would go unnoticed");
                 }
             }
 
             @Override
             public void clear() {
-                preferences.edit().remove(KEY_STARTING).commit();
+                preferences.edit().remove(key).commit();
             }
         };
-        return new MapStartGuard(store, MapStartGuard.attemptFor(MapProviderFactory.PROVIDER_MAPLIBRE,
-                dev.wander.android.opentagviewer.BuildConfig.VERSION_CODE,
-                BuildConfig.MAPLIBRE_VERSION_STRING), process);
     }
 
     @Override

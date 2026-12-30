@@ -148,6 +148,18 @@
             android:process=":adiprobe" />
 
         <!--
+            Draws one small map with Vulkan in a process of its own, before the app uses Vulkan
+            for its map. On some phones the driver crashes whatever process does that, and this
+            way it is this one. See VulkanTrial.
+
+            Not exported: only the app binds it.
+        -->
+        <service
+            android:name=".ui.maps.VulkanTrialService"
+            android:exported="false"
+            android:process=":vulkantrial" />
+
+        <!--
             The emulated Mac: Apple's macOS CoreADI under Unicorn, in libmacadi.so, which is
             loaded in this process and never in the app's. A native fault there kills this
             process rather than the sign-in screen (AGENTS.md rule 4), and Unicorn, which is
