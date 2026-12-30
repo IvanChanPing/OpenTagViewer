@@ -590,6 +590,8 @@ public class SettingsActivity extends AppCompatActivity {
             return this.getString(R.string.map_provider_amap);
         } else if ("osm".equals(provider)) {
             return this.getString(R.string.map_provider_osm);
+        } else if ("maplibre".equals(provider)) {
+            return this.getString(R.string.map_provider_maplibre);
         }
         return this.getString(R.string.map_provider_google);
     }
@@ -599,6 +601,7 @@ public class SettingsActivity extends AppCompatActivity {
         providerChoices.add(this.getString(R.string.map_provider_google));
         providerChoices.add(this.getString(R.string.map_provider_amap));
         providerChoices.add(this.getString(R.string.map_provider_osm));
+        providerChoices.add(this.getString(R.string.map_provider_maplibre));
 
         String currentProvider = this.currentSettings.getMapProvider();
         int currentOption = 0; // 默认Google Maps
@@ -606,6 +609,8 @@ public class SettingsActivity extends AppCompatActivity {
             currentOption = 1;
         } else if ("osm".equals(currentProvider)) {
             currentOption = 2;
+        } else if ("maplibre".equals(currentProvider)) {
+            currentOption = 3;
         }
 
         var builder = new MaterialAlertDialogBuilder(this)
@@ -617,7 +622,8 @@ public class SettingsActivity extends AppCompatActivity {
                     
                     if (checkedItemPosition != AdapterView.INVALID_POSITION) {
                         String selectedProvider = checkedItemPosition == 0 ? "google"
-                                : checkedItemPosition == 1 ? "amap" : "osm";
+                                : checkedItemPosition == 1 ? "amap"
+                                : checkedItemPosition == 2 ? "osm" : "maplibre";
                         Log.d(TAG, "Selected map provider: " + selectedProvider);
 
                         // AMap ships with no key: they are issued per developer account and
