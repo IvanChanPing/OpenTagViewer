@@ -15,6 +15,7 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -225,11 +226,17 @@ public class AppleLoginActivity extends AppCompatActivity {
 
         var currentUser = this.userAuthRepo.getUserAuth().blockingFirst();
         if (currentUser.isPresent() || this.openedFromOutside()) {
-            this.finish();
+            if (this.openedFromOutside()) {
+                // Android moves the splash screen with its logo on to the map instead of starting a
+                // blank one, but only if this screen is still open and both ask for the same
+                // orientation.
+                this.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            }
             // The map either way. Signed out, it opens the sign-in window over itself.
             Intent intent = currentUser.isPresent()
                     ? MapsActivity.afterSignIn(this) : MapsActivity.toSignIn(this);
             startActivity(intent);
+            this.finish();
             return;
         }
 
