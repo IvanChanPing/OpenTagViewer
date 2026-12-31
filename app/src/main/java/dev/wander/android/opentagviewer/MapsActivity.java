@@ -35,6 +35,7 @@ import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageButton;
@@ -194,6 +195,14 @@ public class MapsActivity extends AppCompatActivity implements IMapProvider.OnMa
 
     private Disposable providerChosen;
 
+    /** The sign-in window is about to draw. */
+    private static final PublishSubject<Boolean> WINDOW_READY = PublishSubject.create();
+
+    /** Longest the map waits for the window, so that a slow start still ends. */
+    private static final long WAIT_FOR_WINDOW_MS = 1000;
+
+    private Disposable windowReady;
+
     /** The map with nobody signed in yet. */
     public static Intent toSignIn(final Context context) {
         return new Intent(context, MapsActivity.class).putExtra(EXTRA_SIGN_IN, true);
@@ -203,6 +212,10 @@ public class MapsActivity extends AppCompatActivity implements IMapProvider.OnMa
     public static Intent afterSignIn(final Context context) {
         return new Intent(context, MapsActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    public static void signInWindowIsReady() {
+        WINDOW_READY.onNext(true);
     }
 
     /** Call once the choice is stored: the map under the window is rebuilt from the settings. */
@@ -647,6 +660,7 @@ public class MapsActivity extends AppCompatActivity implements IMapProvider.OnMa
                     .subscribe(chosen -> this.recreate());
             // Rebuilt under it, for another map or language, the window is already there.
             if (savedInstanceState == null) {
+                this.appearTogetherWithTheWindow();
                 // With the reason and the address, when a session stopped working.
                 this.startActivity(new Intent(this, SignInWindowActivity.class)
                         .putExtras(this.getIntent()));
@@ -710,6 +724,23 @@ public class MapsActivity extends AppCompatActivity implements IMapProvider.OnMa
 
         // 地图准备好后，刷新一次当前显示的信标位置
         this.showLastDeviceLocations();
+    }
+
+    /**
+     * Android's splash screen ends when this screen first draws. Drawn before the window over it is
+     * built, that shows an empty map first and the window some time later.
+     */
+    private void appearTogetherWithTheWindow() {
+        final View screen = this.binding.getRoot();
+        final ViewTreeObserver.OnPreDrawListener notYet = () -> false;
+        screen.getViewTreeObserver().addOnPreDrawListener(notYet);
+        this.windowReady = WINDOW_READY.take(1)
+                .timeout(WAIT_FOR_WINDOW_MS, TimeUnit.MILLISECONDS, Observable.just(false))
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(ready -> {
+                    screen.getViewTreeObserver().removeOnPreDrawListener(notYet);
+                    screen.invalidate();
+                });
     }
 
     private void showTheControls(final boolean show) {
@@ -1056,6 +1087,9 @@ public class MapsActivity extends AppCompatActivity implements IMapProvider.OnMa
         super.onDestroy();
         if (this.providerChosen != null) {
             this.providerChosen.dispose();
+        }
+        if (this.windowReady != null) {
+            this.windowReady.dispose();
         }
         if (this.updateOffer != null) {
             this.updateOffer.onDestroy();

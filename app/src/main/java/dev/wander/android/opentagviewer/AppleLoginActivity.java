@@ -211,6 +211,28 @@ public class AppleLoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        userAuthRepo = new UserAuthRepository(
+                UserAuthDataStore.getInstance(getApplicationContext()),
+                new AppCryptographyUtil());
+
+        // Before anything of this screen is built: from the launcher it is never the one shown.
+        if (this.openedFromOutside() && !this.isTaskRoot()) {
+            // Android opens a second one over what is there when the app was first opened from
+            // its installer and then from its icon. Closing it goes back to what was there.
+            this.finish();
+            return;
+        }
+
+        var currentUser = this.userAuthRepo.getUserAuth().blockingFirst();
+        if (currentUser.isPresent() || this.openedFromOutside()) {
+            this.finish();
+            // The map either way. Signed out, it opens the sign-in window over itself.
+            Intent intent = currentUser.isPresent()
+                    ? MapsActivity.afterSignIn(this) : MapsActivity.toSignIn(this);
+            startActivity(intent);
+            return;
+        }
+
         this.model = new ViewModelProvider(this).get(AppleLoginViewModel.class);
 
         this.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -220,10 +242,6 @@ public class AppleLoginActivity extends AppCompatActivity {
                 Log.d(TAG, "On back pressed was called");
             }
         });
-
-        userAuthRepo = new UserAuthRepository(
-                UserAuthDataStore.getInstance(getApplicationContext()),
-                new AppCryptographyUtil());
 
         var cronet = CronetProvider.getInstance(this.getApplicationContext());
         this.github = new GithubRawUtilityFilesService(
@@ -265,23 +283,6 @@ public class AppleLoginActivity extends AppCompatActivity {
 
         if (this.getSupportActionBar() != null) {
             this.getSupportActionBar().hide();
-        }
-
-        if (this.openedFromOutside() && !this.isTaskRoot()) {
-            // Android opens a second one over what is there when the app was first opened from
-            // its installer and then from its icon. Closing it goes back to what was there.
-            this.finish();
-            return;
-        }
-
-        var currentUser = this.userAuthRepo.getUserAuth().blockingFirst();
-        if (currentUser.isPresent() || this.openedFromOutside()) {
-            this.finish();
-            // The map either way. Signed out, it opens the sign-in window over itself.
-            Intent intent = currentUser.isPresent()
-                    ? MapsActivity.afterSignIn(this) : MapsActivity.toSignIn(this);
-            startActivity(intent);
-            return;
         }
 
         this.setupProgressBars();
