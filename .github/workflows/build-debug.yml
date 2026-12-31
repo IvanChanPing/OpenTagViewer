@@ -181,6 +181,7 @@ jobs:
           path: |
             app/build/outputs/androidTest-results/
             instrumented-run.log
+            app/build/outputs/managed_device_android_test_additional_output/
           if-no-files-found: ignore
 
       - name: Upload test reports

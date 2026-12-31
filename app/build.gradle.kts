@@ -268,8 +268,8 @@ android {
             // Note: a Maps API key restricted to the release package name will not authorise
             // this one. Add "dev.wander.android.opentagviewer.debug" (with the debug keystore
             // SHA-1) to the key's restrictions if you need maps to render in debug builds.
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            applicationIdSuffix = ".prs"
+            versionNameSuffix = "-prs"
 
             // **`-debug` says this is not a release; it does not say which build.**
             // `versionName` is a committed literal, so every commit after 1.0.5 reports 1.0.5
@@ -284,7 +284,7 @@ android {
 
             // Distinct launcher name, otherwise a debug install sits next to a real one
             // with an identical icon and label and there is no way to tell them apart.
-            manifestPlaceholders["appLabel"] = "OpenTagViewer (debug)"
+            manifestPlaceholders["appLabel"] = "OpenTagViewer PRs"
         }
     }
     compileOptions {
