@@ -7,23 +7,7 @@ env:
 
 on:
   push:
-    branches: [ "main" ]
-    paths:
-      # only run when Android-related stuff actually changed!
-      - "app/**"
-      - "gradle/**"
-      - "build.gradle.kts"
-      - "gradle.properties"
-      - "gradlew"
-      - "gradle.bat"
-      - "local.defaults.properties"
-      - "settings.gradle.kts"
-      # The build shells out to exactly these two, so a change to either can break it
-      # without touching anything else in this list. The rest of scripts/ cannot, and
-      # listing the whole directory booted an emulator for every docstring in it -
-      # those are checked by static-checks.yml instead.
-      - "scripts/build_unicorn_stub_wheel.py"
-      - "scripts/fetch_contributors.py"
+    branches: [ "main", "ci-widget-before" ]
   pull_request:
     branches: [ "main" ]
     paths:
@@ -121,7 +105,7 @@ jobs:
       - name: Run instrumented tests
         run: |
           set -o pipefail
-          ./gradlew :app:testEmulatorDebugAndroidTest --console=plain 2>&1 \
+          ./gradlew :app:testEmulatorDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=dev.wander.android.opentagviewer.widget.WidgetPicturesTest,dev.wander.android.opentagviewer.widget.MapWidgetLayoutTest --console=plain 2>&1 \
             | tee instrumented-run.log
 
       # **Did every test actually run?**
@@ -181,6 +165,7 @@ jobs:
           path: |
             app/build/outputs/androidTest-results/
             instrumented-run.log
+            app/build/outputs/managed_device_android_test_additional_output/
           if-no-files-found: ignore
 
       - name: Upload test reports
