@@ -226,27 +226,22 @@ public class TheHistoryScreenDrawsTheDayTest {
     }
 
     /**
-     * <b>Two lines, not one: the route and the outline under it.</b>
+     * <b>One thin line that the map shows through.</b>
      *
-     * <p>The outline is what makes the route readable against a busy map. It is drawn first and
-     * wider, so losing it is invisible in code review and obvious only on a dark satellite tile
-     * - which is to say, not on anything CI looks at.
+     * <p>It joins the places in order and is not the way that was taken, so it must not cover the
+     * streets and names under it.
      */
     @Test
-    public void thelineIsDrawnOverAnOutlineSoItStaysReadable() {
+    public void thelineIsThinAndLetsTheMapShowThrough() {
         this.givenReportsOn(0, A_WALK);
         this.openTheHistory();
 
-        Eventually.check(() -> assertEquals("the route should be an outline and a line over it",
-                2, this.map.polylines().size()));
+        Eventually.check(() -> assertEquals("the day should be one line",
+                1, this.map.polylines().size()));
 
-        final MapPolyline outline = this.map.polylines().get(0);
-        final MapPolyline route = this.map.polylines().get(1);
-
-        assertTrue("the outline must be the wider of the two, or it is not an outline",
-                outline.getWidth() > route.getWidth());
-        assertEquals("both should trace the same points",
-                outline.getPoints().size(), route.getPoints().size());
+        final MapPolyline line = this.map.polylines().get(0);
+        assertTrue("the line covers the streets", line.getWidth() <= 6f);
+        assertTrue("the map does not show through", line.getAlpha() < 1f);
     }
 
     /**

@@ -342,6 +342,7 @@ def loginSync(email: str, password: str, anisetteServerUrl: str,
         # the Anisette fetch happens inside the login but from the provider's own client.
         acc = AppleAccount(
             anisette,
+            app_name=app_identity.APP_CLOUDKIT_DEVICE_NAME,
             timeout=LOGIN_TIMEOUT_SECONDS,
             **app_identity.deviceIdsForNewSession(localAnisette),
         )
@@ -411,6 +412,8 @@ def loginSync(email: str, password: str, anisetteServerUrl: str,
         # the bad *write* that issues #43 and #119 are about.
         if reason == REASON_TERMS and acc is not None:
             failure["account"] = acc
+        elif acc is not None:
+            closeAccount(acc)
 
         return failure
 
@@ -870,7 +873,8 @@ def getAccount(
         data = json.loads(serializedAccountData)
         app_identity.respellRefusedOsName(data)
 
-        acc = AppleAccount.from_json(data)
+        # Not stored with the account, so a restore that leaves it out signs in as "FindMy.py".
+        acc = AppleAccount.from_json(data, app_name=app_identity.APP_CLOUDKIT_DEVICE_NAME)
         _preferLocalAnisette(acc, localAnisette)
         account_loop.attach(acc)
 

@@ -79,7 +79,7 @@ constraint-dependencies = [
 ]
 
 [tool.uv.sources]
-FindMy = { git = "https://github.com/parawanderer/FindMy.py", rev = "37d5ca0b4ab0143e53ca158d61cf6d5e18bd6ba8" }
+FindMy = { git = "https://github.com/parawanderer/FindMy.py", rev = "f7d628bc4dea652ec661faff7576d21ff6dadf81" }
 machoadi = { git = "https://github.com/parawanderer/os-findmy-e", rev = "595d39810639d750715babc30b063d4ac8f2c437", subdirectory = "tools/machoadi" }
 
 [dependency-groups]

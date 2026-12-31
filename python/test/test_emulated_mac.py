@@ -8,11 +8,13 @@ and even then sends Apple nothing: `info` is `Initialize` and `IsMachineProvisio
 
 from __future__ import annotations
 
+import asyncio
 import gzip
 import hashlib
 import importlib.util
 import json
 import os
+import plistlib
 import re
 import struct
 import subprocess
@@ -22,6 +24,7 @@ from pathlib import Path
 
 import pytest
 from findmy.reports.anisette import _AKD_BUNDLE  # noqa: PLC2701 - the bundle sign-in names
+from findmy.util.http import HttpResponse, HttpSession
 
 from exporter import device, icloud, macadi
 
@@ -125,6 +128,31 @@ class TestTheProvider:
 
 
 class TestTheAccount:
+    @pytest.mark.parametrize("server", [None, "https://example.invalid"])
+    def test_grand_slam_names_the_exporter(self, mac, tmp_path, server, monkeypatch):
+        sent = []
+
+        async def request(self, method, url, **kwargs):
+            if method == "GET" and url == server:
+                return HttpResponse(200, b'{"X-Apple-I-MD":"otp","X-Apple-I-MD-M":"machine"}')
+            assert method == "POST" and url.endswith("/grandslam/GsService2")
+            sent.append(plistlib.loads(kwargs["data"])["Request"])
+            return HttpResponse(200, plistlib.dumps({"Response": {}}))
+
+        monkeypatch.setattr(HttpSession, "request", request)
+
+        async def exchange():
+            account = icloud.make_account(server, identity_path=tmp_path / "device-identity.json")
+            try:
+                for step in ("init", "complete"):
+                    await account._gsa_request({"o": step})
+            finally:
+                await account.close()
+
+        asyncio.run(exchange())
+        assert [(r["o"], r["cpd"]["capp"]) for r in sent] == [
+            ("init", "OpenTagViewer Exporter"), ("complete", "OpenTagViewer Exporter")]
+
     def test_the_default_is_the_emulated_mac(self, mac: FakeMac, tmp_path: Path):
         account = icloud.make_account(identity_path=tmp_path / "device-identity.json")
 

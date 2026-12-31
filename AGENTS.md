@@ -645,6 +645,14 @@ reached the wire, the request still failed, and that false negative sent the inv
 from the right answer for hours. A test that changes a value next to the one being sent proves
 nothing; print what actually goes out, or assert on the source line that composes it.
 
+**HTTP 200 can still carry a refusal.** In [#346](https://github.com/wanderdev0/OpenTagViewer/issues/346)
+Grand Slam returned `ec=-20970` at `init`, before the password proof or SMS. Check the calling
+app name in `Request.cpd.capp` on both steps. The edge check sends no sign-in plist, so it
+misses this. The name is FindMy.py's `app_name` argument, which is not stored with the account:
+pass it to `AppleAccount.from_json` too, or a restored session reauthenticates as `FindMy.py`.
+`TestGrandSlamCaller` checks the serialized requests on
+both fresh and restored accounts.
+
 ### 19. The fork has pull requests too, and nobody is looking at them
 
 `parawanderer/FindMy.py` is where every Apple-protocol fix lands, and it accepts pull requests

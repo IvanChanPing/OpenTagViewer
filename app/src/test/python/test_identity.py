@@ -17,12 +17,14 @@ from __future__ import annotations
 
 import base64
 import json
+import plistlib
 
 import identity
 import main
 import pytest
 from findmy.reports import AppleAccount, RemoteAnisetteProvider
 from findmy.reports.anisette import CLIENT_IDENTITY, CLIENT_SERIAL, DeviceIdentity
+from findmy.util.http import HttpResponse, HttpSession
 
 # What Java sends for each of its two profiles. Copies, and only usable as copies: nothing here
 # can reach the Java enum, so these say "given this shape, do that". That the shapes are the
@@ -98,6 +100,50 @@ class Unavailable(Bridge):
 
     def unavailableReason(self):
         return "no libraries"
+
+
+class TestGrandSlamCaller:
+    @pytest.fixture
+    def requests(self, monkeypatch):
+        sent = []
+
+        async def request(self, method, url, **kwargs):
+            if method == "GET" and url == "https://example.invalid":
+                return HttpResponse(200, b'{"X-Apple-I-MD":"otp","X-Apple-I-MD-M":"machine"}')
+            assert method == "POST" and url.endswith("/grandslam/GsService2")
+            sent.append(plistlib.loads(kwargs["data"])["Request"])
+            return HttpResponse(200, plistlib.dumps({"Response": {"Status": {"ec": -20970}}}))
+
+        monkeypatch.setattr(HttpSession, "request", request)
+        return sent
+
+    @pytest.mark.parametrize("bridge", [Bridge(LEGACY_MAC), Unavailable(LEGACY_MAC)])
+    def test_sign_in_names_the_app_and_preserves_an_init_refusal(self, bridge, requests):
+        result = main.loginSync("user@example.com", "test", "https://example.invalid", bridge)
+
+        assert result["reason"] == main.REASON_REFUSED_BEFORE_PASSWORD
+        assert "-20970" in result["error"]
+        request, = requests
+        assert request["o"] == "init"
+        assert request["cpd"]["capp"] == "OpenTagViewer"
+        assert request["cpd"]["X-Apple-I-SRL-NO"] == DRAWN_SERIAL
+
+    @pytest.mark.parametrize("bridge", [Bridge(LEGACY_MAC), None])
+    def test_both_steps_name_the_app_after_restore(self, bridge, requests):
+        stored = AppleAccount(RemoteAnisetteProvider(
+            "https://example.invalid", serial=DRAWN_SERIAL, identity=DeviceIdentity(**LEGACY_MAC),
+            timeout=main.LOGIN_TIMEOUT_SECONDS)).to_json()
+        stored["login"]["state"] = main.LoginState.LOGGED_IN.value
+        account = main.getAccount(json.dumps(stored), localAnisette=bridge)
+        assert account is not None
+        try:
+            for step in ("init", "complete"):
+                account._evt_loop.run_until_complete(account._asyncacc._gsa_request({"o": step}))
+            assert [(r["o"], r["cpd"]["capp"]) for r in requests] == [
+                ("init", "OpenTagViewer"), ("complete", "OpenTagViewer")]
+            assert account.to_json() == stored
+        finally:
+            main.closeAccount(account)
 
 
 class TestTheSerialThisInstallPresents:
