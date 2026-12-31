@@ -772,6 +772,16 @@ Unicorn, in `libmacadi.so` (`app/src/main/cpp/macadi/`, ported from sacca97/os-f
   Apple's link, **Choose a file** and **Retry**. `MacCoreAdiFetcher.importFrom` takes the iTunes
   disk image or the library and checks both against the download's own pins.
   `SuppliedCoreAdiFlowTest` fails if the screen skips the offer again.
+- **A server is never the answer to a refused sign-in.** The screen offered one after every refusal
+  by Apple up to and including 1.2.1, and stored the choice, so the next sign-in worked and loaded no locations
+  (#311, #347). `main.sessionToStore` now refuses to hand over a session with no `searchPartyToken`.
+  It is the only step every sign-in passes: a check in `loginSync` misses the accounts that need a
+  code or have terms to accept, because it returns before either. The error offers **Sign in from
+  this phone**, and that button has to stay: Settings is behind the sign-in, so without it anybody
+  with a server stored is locked out. `AServerSignInLoadsNoLocationsTest` covers it.
+- **`ensureReady` asks which source is wanted before it reuses the open Mac.** `Shared` lives as
+  long as the process, so with the order reversed a Mac opened for a failed sign-in answered for a
+  server chosen afterwards, and for a restored session that was never its own.
 - **One identity, kept forever** - rule 11, with more at stake. `files/anisette/mac/identity.json`
   and `store/` belong together: the library hashes the host UUID into the machine id, Apple binds
   the provisioning to the device id, and the Find My token only works alongside Anisette from the

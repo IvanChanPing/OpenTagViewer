@@ -399,21 +399,6 @@ def loginSync(email: str, password: str, anisetteServerUrl: str,
                 "loginMethods": named_methods_list
             }
 
-        # Apple only issues the Find My token (`searchPartyToken`) to a sign-in whose
-        # Anisette machine was minted by a Mac or an iPhone. A remote Anisette server
-        # still completes the sign-in, so without this the app stores a session that
-        # looks signed in and then fails every location fetch - issue #311. Refuse it
-        # here, with a reason of its own, and no account: there is nothing further to
-        # do with the session, and handing it to Java is an invitation to store it.
-        # Only for LOGGED_IN: `service_tokens` requires that state, and a 2FA sign-in
-        # has not completed yet.
-        if state == LoginState.LOGGED_IN and not _hasFindMyToken(acc):
-            return {
-                "error": "Apple signed in but did not issue a Find My token "
-                "(searchPartyToken missing from service tokens)",
-                "reason": REASON_NO_FIND_MY_TOKEN,
-            }
-
         # Any of the other cases. I'm not sure if this can even happen...
         return {
             "account": acc,
@@ -482,6 +467,27 @@ def exportToString(account: AppleAccount) -> str:
 # "aniRemote" - see LocalAnisetteProvider. So this stays the only supported stored type, and
 # saved logins remain restorable by any build.
 SUPPORTED_ANISETTE_TYPE = "aniRemote"
+
+
+def sessionToStore(account: AppleAccount) -> dict:
+    """
+    The finished sign-in as `{"session": ...}`, or `{"error", "reason"}` when it must not be stored.
+
+    **Here rather than in `loginSync`, because this is the one step every sign-in goes through.**
+    `loginSync` returns before a second factor is entered, and before terms are accepted, so a
+    check there misses most accounts - see :data:`REASON_NO_FIND_MY_TOKEN` for what it is for.
+
+    Only a finished sign-in is judged: `service_tokens` cannot be read in any other state.
+    """
+    if account.login_state == LoginState.LOGGED_IN and not _hasFindMyToken(account):
+        closeAccount(account)
+        return {
+            "error": "Apple signed in but did not issue a Find My token "
+                     "(searchPartyToken missing from service tokens)",
+            "reason": REASON_NO_FIND_MY_TOKEN,
+        }
+
+    return {"session": exportToString(account)}
 
 
 def assertAnisetteIsSupported(serializedAccountData: str) -> str | None:
@@ -589,8 +595,8 @@ headers and no password.
 **So the password is not the problem, and the screen must not suggest it is.** This arrived as
 an `InvalidCredentialsError` reading "Email verification failed", shown verbatim, on a device
 whose local Anisette was working - OpenTagViewer#248. What is left is the account itself, or the
-machine identity the Anisette data presents, and the second is the one thing this app can change:
-the screen offers the remote-server route for it, as it does for :data:`REASON_APPLE_DECLINED`.
+machine identity the Anisette data presents. The screen used to offer a remote server for it, and
+does not now: that sign-in gets no Find My token - see :data:`REASON_NO_FIND_MY_TOKEN`.
 
 **Which `ec` means what is not established.** Apple's text here is generic, and the code was not
 kept until the fork started carrying it, so nothing branches on a value. The detail keeps the

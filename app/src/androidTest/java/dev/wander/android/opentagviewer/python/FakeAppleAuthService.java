@@ -41,14 +41,8 @@ public final class FakeAppleAuthService implements AppleAuthService {
 
     private RuntimeException loginFailsWith;
 
-    /**
-     * How many of the next login calls {@link #loginFailsWith} applies to; -1 means every one.
-     *
-     * <p>-1 is the default so the existing factories, which set {@link #loginFailsWith} and touch
-     * nothing else, keep failing forever. A positive count fails that many attempts and then
-     * succeeds, which is how a transient refusal - Apple's 429 clearing - is modelled.
-     */
-    private int loginFailuresRemaining = -1;
+    private boolean serversGetNoFindMyToken;
+    private boolean nobodyGetsAFindMyToken;
 
     private RuntimeException codeFailsWith;
 
@@ -105,34 +99,14 @@ public final class FakeAppleAuthService implements AppleAuthService {
     }
 
     /**
-     * Apple refuses the first sign-in with a 429, then serves the next - the transient throttle.
-     *
-     * <p>Drives the remote-Anisette escape hatch: the first attempt is refused so the button
-     * appears, and the retry after switching to a server succeeds. It fails as
-     * {@code APPLE_DECLINED}, the reason the button is gated on.
+     * Apple refuses the first step of the sign-in, before the password is used - issue #248.
      */
-    public static FakeAppleAuthService declinesOnceThenSignsIn() {
-        final FakeAppleAuthService fake = new FakeAppleAuthService(LOGIN_STATE.LOGGED_IN, null);
-        fake.loginFailsWith = new PythonAccountLoginException(
-                "The Grand Slam request was refused with HTTP 429. This is Apple declining to"
-                        + " serve the request rather than a response this library cannot read.",
-                PythonAccountLoginException.REASON_APPLE_DECLINED);
-        fake.loginFailuresRemaining = 1;
-        return fake;
-    }
-
-    /**
-     * Apple refuses the first step of the sign-in, before the password is used, then serves the
-     * next - issue #248's shape, followed by the retry through a server getting past it.
-     *
-     * <p>Fails as {@code REFUSED_BEFORE_PASSWORD}, which the remote-server button is also gated on.
-     */
-    public static FakeAppleAuthService refusesBeforeThePasswordOnceThenSignsIn() {
-        final FakeAppleAuthService fake = new FakeAppleAuthService(LOGIN_STATE.LOGGED_IN, null);
+    public static FakeAppleAuthService refusesBeforeThePassword() {
+        final FakeAppleAuthService fake =
+                new FakeAppleAuthService(LOGIN_STATE.LOGGED_OUT, null);
         fake.loginFailsWith = new PythonAccountLoginException(
                 "Email verification failed (ec=-1): This action cannot be completed at this time.",
                 PythonAccountLoginException.REASON_REFUSED_BEFORE_PASSWORD);
-        fake.loginFailuresRemaining = 1;
         return fake;
     }
 
@@ -220,22 +194,22 @@ public final class FakeAppleAuthService implements AppleAuthService {
     }
 
     /**
-     * Apple signs the user in but issues no Find My token.
+     * <b>Issue #311.</b> Apple finishes the sign-in, and gives one that went through a server no
+     * Find My token.
      *
-     * <p><b>Issue #311.</b> Since 2026-10-12 Apple issues {@code searchPartyToken} only to a
-     * sign-in whose Anisette machine was minted by a Mac or an iPhone, so a sign-in through
-     * a remote Anisette server completes and then every location fetch fails. Carries no
-     * account: there is nothing further to do with the session, and handing one over is an
-     * invitation to store it.
+     * <p>Keyed on which machine signed in rather than always failing, because that is what Apple
+     * does: a retry from this phone has to succeed. The refusal comes from
+     * {@link #retrieveAuthData}, as the real one does, so it also happens after a second factor.
      */
-    public static FakeAppleAuthService signsInWithoutFindMyToken() {
-        final FakeAppleAuthService fake =
-                new FakeAppleAuthService(LOGIN_STATE.LOGGED_OUT, null);
-        fake.loginFailsWith = new PythonAccountLoginException(
-                "Apple signed in but did not issue a Find My token "
-                        + "(searchPartyToken missing from service tokens)",
-                PythonAccountLoginException.REASON_NO_FIND_MY_TOKEN);
-        return fake;
+    public FakeAppleAuthService givingServersNoFindMyToken() {
+        this.serversGetNoFindMyToken = true;
+        return this;
+    }
+
+    /** The same answer for a sign-in from this phone, which Apple is not known to give. */
+    public FakeAppleAuthService givingNobodyAFindMyToken() {
+        this.nobodyGetsAFindMyToken = true;
+        return this;
     }
 
     /** Signing in works, but the code that gets typed is refused. */
@@ -269,10 +243,7 @@ public final class FakeAppleAuthService implements AppleAuthService {
         this.anisetteUsed = localAnisette;
         this.serverUrlUsed = anisetteServerUrl;
 
-        if (this.loginFailsWith != null && this.loginFailuresRemaining != 0) {
-            if (this.loginFailuresRemaining > 0) {
-                this.loginFailuresRemaining--;
-            }
+        if (this.loginFailsWith != null) {
             return Observable.error(this.loginFailsWith);
         }
 
@@ -306,6 +277,16 @@ public final class FakeAppleAuthService implements AppleAuthService {
     @Override
     public Observable<byte[]> retrieveAuthData(final PythonAuthResponse authResponse) {
         this.calls.add("retrieveAuthData");
+
+        final boolean throughAServer = this.anisetteUsed == null
+                || !this.anisetteUsed.wasSessionEstablishedLocally();
+        if (this.nobodyGetsAFindMyToken || (this.serversGetNoFindMyToken && throughAServer)) {
+            return Observable.error(new PythonAccountLoginException(
+                    "Apple signed in but did not issue a Find My token "
+                            + "(searchPartyToken missing from service tokens)",
+                    PythonAccountLoginException.REASON_NO_FIND_MY_TOKEN));
+        }
+
         return Observable.just(SESSION);
     }
 

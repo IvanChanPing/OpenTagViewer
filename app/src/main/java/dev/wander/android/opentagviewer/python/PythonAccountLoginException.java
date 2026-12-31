@@ -65,9 +65,8 @@ public class PythonAccountLoginException extends RuntimeException {
      * {@code REASON_REFUSED_BEFORE_PASSWORD}.
      *
      * <p>Issue #248: shown verbatim as "Email verification failed", which reads as a typo in the
-     * Apple ID or password and is neither. Like {@link #REASON_APPLE_DECLINED} it offers the
-     * remote-server route, because local Anisette worked and Apple still said no - so the machine
-     * identity is the thing left to change. Unlike it, nothing here says to wait.
+     * Apple ID or password and is neither. Unlike {@link #REASON_APPLE_DECLINED}, nothing here
+     * says to wait.
      */
     public static final String REASON_REFUSED_BEFORE_PASSWORD = "refused_before_password";
 
@@ -78,9 +77,8 @@ public class PythonAccountLoginException extends RuntimeException {
      * <p><b>Issue #311.</b> Since 2026-10-12 Apple issues {@code searchPartyToken} only to a
      * sign-in whose Anisette machine was minted by a Mac or an iPhone, so a sign-in through
      * a remote Anisette server completes and then every location fetch fails. The sign-in
-     * worked, so the screen must not blame the password, the network, or a refusal - and
-     * must not offer the remote-server route, because the server is the cause here rather
-     * than the remedy.
+     * worked, so the screen must not blame the password, the network, or a refusal. It
+     * offers signing in from this phone, which is the remedy.
      *
      * <p>Carries no account, deliberately: unlike terms, there is nothing further to do with
      * the session from here.
