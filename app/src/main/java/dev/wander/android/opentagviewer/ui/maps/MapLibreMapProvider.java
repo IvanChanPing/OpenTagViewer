@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
@@ -54,6 +55,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -100,6 +102,7 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
 
     private static final String PREFERENCES = "map_start";
     private static final String KEY_STARTING = "starting";
+    private static final String THIS_PROCESS = UUID.randomUUID().toString();
 
     private static final int DEFAULT_PIN_COLOR = 0xFFEA4335;
     private static final int TAP_SLOP_DP = 6;
@@ -183,6 +186,11 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
      * be about to die, and what {@code apply()} has not written yet dies with it.
      */
     static MapStartGuard startGuard(final Context context) {
+        return startGuard(context, THIS_PROCESS);
+    }
+
+    @VisibleForTesting
+    static MapStartGuard startGuard(final Context context, final String process) {
         final SharedPreferences preferences =
                 context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
         final MapStartGuard.Store store = new MapStartGuard.Store() {
@@ -205,7 +213,7 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
         };
         return new MapStartGuard(store, MapStartGuard.attemptFor(MapProviderFactory.PROVIDER_MAPLIBRE,
                 dev.wander.android.opentagviewer.BuildConfig.VERSION_CODE,
-                BuildConfig.MAPLIBRE_VERSION_STRING));
+                BuildConfig.MAPLIBRE_VERSION_STRING), process);
     }
 
     @Override

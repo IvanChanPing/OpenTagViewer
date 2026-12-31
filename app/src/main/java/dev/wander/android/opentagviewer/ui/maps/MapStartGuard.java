@@ -18,7 +18,9 @@ import java.util.UUID;
  *
  * <p>The record names the attempt: only one for the same map, app version and library version
  * counts, so an update of either tries once more. It also names the start, because two screens can
- * each have a map and swap places: the one that leaves must not remove the record of the other.
+ * each have a map and swap places: the one that leaves must not remove the record of the other. And it
+ * names the process, because a start that is still going on in this one has not crashed: the history
+ * screen can open before the map beneath it has drawn.
  *
  * <p>Plain Java, so the decision is tested on the JVM.
  */
@@ -36,26 +38,29 @@ final class MapStartGuard {
 
     private final Store store;
     private final String attempt;
+    private final String inThisProcess;
     private final String thisStart;
 
-    MapStartGuard(final Store store, final String attempt) {
+    /** @param process anything that is different in every process */
+    MapStartGuard(final Store store, final String attempt, final String process) {
         this.store = store;
         this.attempt = attempt;
-        this.thisStart = attempt + "#" + UUID.randomUUID();
+        this.inThisProcess = attempt + "#" + process + "#";
+        this.thisStart = this.inThisProcess + UUID.randomUUID();
     }
 
     static String attemptFor(final String provider, final int appVersionCode, final String libraryVersion) {
         return provider + "/" + appVersionCode + "/" + libraryVersion;
     }
 
-    /** Whether this exact map was started before and never got as far as drawing. */
+    /** Whether an earlier process started this exact map and never got as far as drawing it. */
     boolean previousStartCrashed() {
         final String recorded = this.store.get();
         if (recorded == null) {
             return false;
         }
         if (recorded.startsWith(this.attempt + "#")) {
-            return true;
+            return !recorded.startsWith(this.inThisProcess);
         }
         // The app or the library has changed since.
         this.store.clear();

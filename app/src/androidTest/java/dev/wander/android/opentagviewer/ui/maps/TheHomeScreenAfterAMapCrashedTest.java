@@ -47,7 +47,7 @@ public class TheHomeScreenAfterAMapCrashedTest {
         final UserSettings chosen = this.settings.getUserSettings();
         chosen.setMapProvider(MapProviderFactory.PROVIDER_MAPLIBRE);
         this.settings.storeUserSettings(chosen).blockingAwait();
-        MapLibreMapProvider.startGuard(this.context).started();
+        MapLibreMapProvider.startGuard(this.context, "an earlier process").started();
     }
 
     @After
