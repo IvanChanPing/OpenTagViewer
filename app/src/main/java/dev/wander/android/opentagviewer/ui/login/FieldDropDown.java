@@ -4,7 +4,9 @@ import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Rect;
 import android.util.AttributeSet;
+import android.view.KeyEvent;
 import android.view.View;
+import android.widget.ListView;
 import android.widget.Spinner;
 
 import androidx.annotation.NonNull;
@@ -119,6 +121,45 @@ public class FieldDropDown extends AppAutoCompleteTextView {
                 MenuReveal.open(list, from, this.dp(ROW_DP), this.dp(CORNER_DP));
             }
         }
+    }
+
+    /**
+     * The first arrow key lands on the current choice, and the ones after it move from there.
+     *
+     * <p>Opened by touch, Android's list selects nothing, and then it only takes the key if it has
+     * something to scroll. With every choice in view it let go of it, so the focus moved to the
+     * next row and the menu closed.
+     */
+    @Override
+    public boolean onKeyDown(final int keyCode, final KeyEvent event) {
+        final boolean arrow = keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                || keyCode == KeyEvent.KEYCODE_DPAD_UP;
+        if (arrow && this.menuCoversField && this.isPopupShowing()
+                && this.getListSelection() == ListView.INVALID_POSITION
+                && this.getAdapter() instanceof MenuRowAdapter) {
+            final View list = ((MenuRowAdapter) this.getAdapter()).getList();
+            if (list != null) {
+                list.requestFocusFromTouch();
+                this.setListSelection(this.selectedIndex());
+                // Or the highlight only shows from the second key on.
+                list.refreshDrawableState();
+                return true;
+            }
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    /** Taps go to the row, but a keyboard has its focus here, so Enter has to open the menu too. */
+    @Override
+    public boolean onKeyUp(final int keyCode, final KeyEvent event) {
+        final boolean enter = keyCode == KeyEvent.KEYCODE_ENTER
+                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER;
+        if (enter && this.menuCoversField && !this.isPopupShowing()) {
+            this.openOrClose();
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
     }
 
     private int selectedIndex() {
