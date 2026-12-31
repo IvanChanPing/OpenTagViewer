@@ -56,7 +56,8 @@ final class SeededTags {
         final long importId = this.db.importDao().insert(Import.builder()
                 .version("0.0.2").importedAt(1_700_000_000_000L).exportedAt(1_699_000_000_000L)
                 .sourceUser(A_TEST_USER).exportedVia("OpenTagViewer.wizard:test").build());
-        for (final String name : names) {
+        for (final String each : names) {
+            final String name = each.split("\\|")[0];
             final int number = this.ids.size();
             final String id = "widget-tag-" + number;
             this.ids.add(id);
@@ -71,9 +72,10 @@ final class SeededTags {
                             + "<plist version=\"1.0\"><dict>"
                             + "<key>identifier</key><string>" + id + "</string>"
                             + "<key>name</key><string>" + name + "</string>"
+                            + (each.contains("|") ? "<key>emoji</key><string>" + each.split("\\|")[1] + "</string>" : "")
                             + "</dict></plist>")
                     .build());
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 4 && !each.contains("|"); i++) {
                 this.report(id, TimesToday.at(i), LATITUDE + number * 0.004 + i * 0.001,
                         LONGITUDE + i * 0.002);
             }
