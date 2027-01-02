@@ -200,6 +200,9 @@ public class AMapProvider implements IMapProvider {
                 iconMethod.invoke(markerOptions, bitmapDescriptor);
             }
             
+            Method anchorMethod = markerOptionsClass.getMethod("anchor", float.class, float.class);
+            anchorMethod.invoke(markerOptions, 0.5f, marker.getAnchorY());
+
             // 设置绘制顺序
             // Best-effort: AMap's MarkerOptions.zIndex(float) matches Google's, but this whole
             // class talks to the SDK reflectively, so a rename in a future AMap version has to

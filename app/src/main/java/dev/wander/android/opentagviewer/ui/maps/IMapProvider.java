@@ -33,6 +33,11 @@ public interface IMapProvider {
     default boolean hasDarkMap() {
         return true;
     }
+
+    /** The pins that fit this map. */
+    default TagPin.Look pinLook() {
+        return TagPin.Look.GOOGLE;
+    }
     
     /**
      * 添加标记点

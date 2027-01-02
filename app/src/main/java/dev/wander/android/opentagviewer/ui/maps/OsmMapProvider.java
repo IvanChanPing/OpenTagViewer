@@ -165,7 +165,7 @@ public class OsmMapProvider implements IMapProvider {
 
         Marker osmMarker = new Marker(this.mapView);
         osmMarker.setPosition(new GeoPoint(marker.getLatitude(), marker.getLongitude()));
-        osmMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+        osmMarker.setAnchor(Marker.ANCHOR_CENTER, marker.getAnchorY());
         if (marker.getTitle() != null) {
             osmMarker.setTitle(marker.getTitle());
         }

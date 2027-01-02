@@ -55,13 +55,15 @@
     if (pin) map.removeAnnotation(pin.annotation);
     pins.delete(id);
   }
-  // MapKit puts the middle of the picture's bottom edge on the point, which is a pin's own point.
-  function show(pin, options) {
+  // MapKit puts the middle of the picture's bottom edge on the point. What a pin has below its own
+  // point moves the picture down.
+  function show(pin) {
     forget(pin.id);
     const annotation = new mapkit.ImageAnnotation(coordinate(pin.lat, pin.lon), {
       url: { 1: pin.icon }, size: { width: pin.width, height: pin.height }, visible: pin.visible,
       // Required, or MapKit leaves out a pin that is close to another one. Taps go through onTap.
-      displayPriority: 1000, enabled: false, calloutEnabled: false, animates: false, ...options,
+      displayPriority: 1000, enabled: false, calloutEnabled: false, animates: false,
+      anchorOffset: new DOMPoint(0, -pin.below),
     });
     const kept = { ...pin, annotation };
     pins.set(pin.id, kept);
@@ -85,8 +87,9 @@
     const hit = [...pins.values()].filter(pin => {
       if (pin.id === USER || !pin.visible) return false;
       const at = map.convertCoordinateToPointOnPage(coordinate(pin.lat, pin.lon));
+      const bottom = at.y + pin.below;
       return Math.abs(x - at.x) <= pin.width / 2 + TAP_SLOP
-        && y >= at.y - pin.height - TAP_SLOP && y <= at.y + TAP_SLOP;
+        && y >= bottom - pin.height - TAP_SLOP && y <= bottom + TAP_SLOP;
     }).sort((a, b) => b.z - a.z)[0];
     if (hit) { window.OtvMapBridge?.onPinTap(hit.id); return; }
     const at = map.convertPointOnPageToCoordinate(new DOMPoint(x, y));
@@ -142,8 +145,7 @@
     },
     setUser(lat, lon) {
       if (lat === null) { this.removePin(USER); return; }
-      show({ id: USER, lat, lon, icon: drawDot(), width: 24, height: 24, z: -1, visible: true },
-        { anchorOffset: new DOMPoint(0, -12) });
+      show({ id: USER, lat, lon, icon: drawDot(), width: 24, height: 24, below: 12, z: -1, visible: true });
     },
     setPadding(top, right, bottom, left) {
       padding = { top, right, bottom, left };

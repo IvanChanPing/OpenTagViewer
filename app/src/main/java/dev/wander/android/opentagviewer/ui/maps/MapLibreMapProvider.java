@@ -23,6 +23,8 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 
+import com.google.gson.JsonArray;
+
 import org.maplibre.android.BuildConfig;
 import org.maplibre.android.MapLibre;
 import org.maplibre.android.camera.CameraUpdate;
@@ -97,6 +99,9 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
     private static final String ALPHA = "alpha";
     private static final String Z_INDEX = "z";
     private static final String COLOR = "color";
+    private static final String OFFSET = "offset";
+    /** {@link #OFFSET} of a pin, declared to be the two numbers MapLibre needs. */
+    private static final String PIN_OFFSET = "[\"array\", \"number\", 2, [\"get\", \"" + OFFSET + "\"]]";
     private static final String WIDTH = "width";
     private static final String DOTTED = "dotted";
 
@@ -276,6 +281,7 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
         loaded.addLayer(new SymbolLayer(MARKERS, MARKERS).withProperties(
                 PropertyFactory.iconImage(Expression.get(ICON)),
                 PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconOffset(Expression.raw(PIN_OFFSET)),
                 PropertyFactory.iconOpacity(Expression.get(ALPHA)),
                 PropertyFactory.symbolSortKey(Expression.get(Z_INDEX)),
                 // Otherwise a pin near another one, or near a street name, is left out.
@@ -296,6 +302,11 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
                 PropertyFactory.lineSortKey(Expression.get(Z_INDEX)),
                 PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
                 PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND));
+    }
+
+    @Override
+    public TagPin.Look pinLook() {
+        return TagPin.Look.IOS;
     }
 
     @Override
@@ -326,7 +337,16 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
         if (marker.getIconResourceId() != 0) {
             return VectorImageGeneratorUtil.vectorToBitmap(resources, marker.getIconResourceId());
         }
-        return VectorImageGeneratorUtil.makeMarker(resources, "", DEFAULT_PIN_COLOR);
+        return VectorImageGeneratorUtil.makeBlankMarker(resources, DEFAULT_PIN_COLOR);
+    }
+
+    /** From the bottom edge of the picture to the position in it, in dp. */
+    private JsonArray offsetOf(final MapMarker marker) {
+        final JsonArray offset = new JsonArray();
+        offset.add(0f);
+        offset.add(marker.getIconBitmap() == null ? 0f
+                : (1 - marker.getAnchorY()) * marker.getIconBitmap().getHeight() / this.density);
+        return offset;
     }
 
     private void drawMarkers() {
@@ -340,6 +360,7 @@ public class MapLibreMapProvider implements IMapProvider, DefaultLifecycleObserv
             feature.addStringProperty(ID, marker.getId());
             feature.addStringProperty(ICON, iconName(marker.getId()));
             feature.addNumberProperty(ALPHA, marker.getAlpha());
+            feature.addProperty(OFFSET, this.offsetOf(marker));
             feature.addNumberProperty(Z_INDEX, this.markerZIndices.getOrDefault(marker.getId(), 0f));
             features.add(feature);
         }

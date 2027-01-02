@@ -140,8 +140,7 @@ public class MarkerFollowsTheThemeTest {
         final Context context = this.themed(false);
         final int fill = MarkerPalette.fill(context);
 
-        final Bitmap pin = VectorImageGeneratorUtil.makeMarker(
-                context.getResources(), R.drawable.apple, fill, MarkerPalette.icon(context));
+        final Bitmap pin = TagPin.of(context, null, TagPin.Look.IOS).getPicture();
 
         // Just inside the head of the pin and clear of the icon: a quarter down, a quarter across.
         final int sampled = pin.getPixel(pin.getWidth() / 4, pin.getHeight() / 4);
@@ -172,10 +171,8 @@ public class MarkerFollowsTheThemeTest {
         final Context context = this.themed(false);
         final int fill = MarkerPalette.fill(context);
 
-        final int[] icon = paintedCentreOf(VectorImageGeneratorUtil.makeMarker(
-                context.getResources(), R.drawable.apple, fill, MarkerPalette.icon(context)), fill);
-        final int[] emoji = paintedCentreOf(VectorImageGeneratorUtil.makeMarker(
-                context.getResources(), "🚲", fill), fill);
+        final int[] icon = paintedCentreOf(TagPin.of(context, null, TagPin.Look.IOS).getPicture(), fill);
+        final int[] emoji = paintedCentreOf(TagPin.of(context, "🚲", TagPin.Look.IOS).getPicture(), fill);
 
         assertEquals("the emoji is " + Math.abs(icon[0] - emoji[0])
                         + "px off the icon horizontally",
@@ -183,6 +180,36 @@ public class MarkerFollowsTheThemeTest {
         assertEquals("the emoji is " + Math.abs(icon[1] - emoji[1])
                         + "px off the icon vertically",
                 icon[1], emoji[1], 4);
+    }
+
+    /**
+     * The iOS pin has a dot where the tag is. Every map is told where in the picture that is, so a
+     * dot drawn anywhere else puts the tag in the wrong place.
+     */
+    @Test
+    public void theDotIsOnThePosition() {
+        final TagPin pin = TagPin.of(this.themed(true), "🚲", TagPin.Look.IOS);
+        final Bitmap picture = pin.getPicture();
+
+        assertEquals("no dot at the position the maps are given", Color.WHITE, picture.getPixel(
+                picture.getWidth() / 2, Math.round(picture.getHeight() * pin.getAnchorY())));
+    }
+
+    /** On Google's map: a white ring, in the dark too, around a disc in the colour of the emoji. */
+    @Test
+    public void theGooglePinHasAWhiteRingAroundTheEmojisColour() {
+        for (final boolean night : new boolean[] {false, true}) {
+            final Context context = this.themed(night);
+            final Bitmap pin = TagPin.of(context, "🎒", TagPin.Look.GOOGLE).getPicture();
+            final int middle = pin.getWidth() / 2;
+            final float unit = middle / 27f;
+
+            assertEquals("the ring is not white, night=" + night,
+                    Color.WHITE, pin.getPixel(middle - Math.round(18.2f * unit), middle));
+            final int disc = pin.getPixel(middle - Math.round(15 * unit), middle);
+            assertTrue("the disc of a red backpack is not red: " + Integer.toHexString(disc),
+                    Color.red(disc) > 150 && Color.red(disc) > Color.blue(disc) + 60);
+        }
     }
 
     /** The centre of everything drawn on the pin that is not the pin itself. */
@@ -193,10 +220,11 @@ public class MarkerFollowsTheThemeTest {
         int maxY = -1;
 
         // Inset, so the pin's own outline and shadow are not mistaken for its contents.
+        // The middle of the head is as far from the top as from the sides, so this square is in it.
         final int inset = pin.getWidth() / 4;
 
         for (int x = inset; x < pin.getWidth() - inset; x++) {
-            for (int y = inset; y < pin.getHeight() - inset; y++) {
+            for (int y = inset; y < pin.getWidth() - inset; y++) {
                 final int pixel = pin.getPixel(x, y);
 
                 if (Math.abs(Color.red(pixel) - Color.red(fill)) < 24
@@ -239,10 +267,8 @@ public class MarkerFollowsTheThemeTest {
     private void render(final String name, final Context context) {
         final int fill = MarkerPalette.fill(context);
 
-        final Bitmap withIcon = VectorImageGeneratorUtil.makeMarker(
-                context.getResources(), R.drawable.apple, fill, MarkerPalette.icon(context));
-        final Bitmap withEmoji = VectorImageGeneratorUtil.makeMarker(
-                context.getResources(), "🚲", fill);
+        final Bitmap withIcon = TagPin.of(context, null, TagPin.Look.IOS).getPicture();
+        final Bitmap withEmoji = TagPin.of(context, "🚲", TagPin.Look.IOS).getPicture();
 
         final int pad = 16;
         final Bitmap sheet = Bitmap.createBitmap(
@@ -294,10 +320,8 @@ public class MarkerFollowsTheThemeTest {
         final Context light = this.themed(false);
         final Context dark = this.themed(true);
 
-        final Bitmap onLight = VectorImageGeneratorUtil.makeMarker(
-                light.getResources(), "🚲", MarkerPalette.fill(light));
-        final Bitmap onDark = VectorImageGeneratorUtil.makeMarker(
-                dark.getResources(), "🚲", MarkerPalette.fill(dark));
+        final Bitmap onLight = TagPin.of(light, "🚲", TagPin.Look.IOS).getPicture();
+        final Bitmap onDark = TagPin.of(dark, "🚲", TagPin.Look.IOS).getPicture();
 
         assertNotEquals("the light and dark themes resolved to the same fill, so this proves "
                         + "nothing about the cache",

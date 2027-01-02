@@ -161,6 +161,7 @@ public class GoogleMapProvider implements IMapProvider, OnMapReadyCallback {
                 .draggable(marker.isDraggable())
                 .visible(marker.isVisible())
                 .alpha(marker.getAlpha())
+                .anchor(0.5f, marker.getAnchorY())
                 .zIndex(marker.getZIndex());
         
         // 设置图标

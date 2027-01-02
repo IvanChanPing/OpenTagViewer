@@ -66,7 +66,6 @@ import dev.wander.android.opentagviewer.ui.maps.MapProviderFactory;
 import dev.wander.android.opentagviewer.ui.maps.GoogleMapProvider;
 import dev.wander.android.opentagviewer.ui.maps.MapMarker;
 import dev.wander.android.opentagviewer.ui.maps.MapPolyline;
-import dev.wander.android.opentagviewer.ui.maps.MarkerPalette;
 import dev.wander.android.opentagviewer.ui.maps.NearbyBatteryIcon;
 import com.google.android.libraries.places.api.Places;
 import com.google.android.material.color.MaterialColors;
@@ -137,7 +136,7 @@ import dev.wander.android.opentagviewer.python.icloud.AccountRefresher;
 import dev.wander.android.opentagviewer.util.android.AddressLookup;
 import dev.wander.android.opentagviewer.util.android.AppCryptographyUtil;
 import dev.wander.android.opentagviewer.util.android.PermissionUtil;
-import dev.wander.android.opentagviewer.ui.maps.VectorImageGeneratorUtil;
+import dev.wander.android.opentagviewer.ui.maps.TagPin;
 import dev.wander.android.opentagviewer.util.parse.AppleZipImporterUtil;
 import dev.wander.android.opentagviewer.util.parse.BeaconDataParser;
 import dev.wander.android.opentagviewer.util.parse.ZipImporterException;
@@ -164,7 +163,6 @@ import io.reactivex.rxjava3.disposables.Disposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
 import io.reactivex.rxjava3.subjects.PublishSubject;
 import lombok.Data;
-import android.graphics.Bitmap;
 
 /**
  * TODO: this whole thing is a bit of a godclass. Decouple it.
@@ -2794,32 +2792,16 @@ public class MapsActivity extends AppCompatActivity implements IMapProvider.OnMa
         Log.d(TAG, "Going to add new marker for beaconId=" + beaconId);
 
         // 创建自定义标记图标
-        Bitmap iconBitmap;
-        // **Resolved from the theme, not read from the colour resource.** The two agree in every
-        // built-in theme, including at night - and stop agreeing the moment system colours are
-        // on, because DynamicColors rewrites the theme attribute and cannot rewrite a fixed
-        // value in colors.xml. The cards took the wallpaper's tint and the pins did not. See
-        // MarkerPalette.
-        if (beacon.isEmojiFilled()) {
-            iconBitmap = VectorImageGeneratorUtil.makeMarker(
-                    getResources(),
-                    beacon.getEmoji(),
-                    MarkerPalette.fill(this));
-        } else {
-            iconBitmap = VectorImageGeneratorUtil.makeMarker(
-                    getResources(),
-                    R.drawable.apple,
-                    MarkerPalette.fill(this),
-                    MarkerPalette.icon(this)
-            );
-        }
+        final TagPin pin = TagPin.of(
+                this, beacon.isEmojiFilled() ? beacon.getEmoji() : null, this.mapProvider.pinLook());
 
         // 使用抽象接口添加标记
         MapMarker marker = MapMarker.builder()
                 .id(beaconId)
                 .latitude(lastLocation.getLatitude())
                 .longitude(lastLocation.getLongitude())
-                .icon(iconBitmap)
+                .icon(pin.getPicture())
+                .anchorY(pin.getAnchorY())
                 // Every refresh removes and re-adds the markers, so the selected one has to be
                 // built raised. Setting it only on selection would let the next refresh drop
                 // it back underneath the pile without the user touching anything.

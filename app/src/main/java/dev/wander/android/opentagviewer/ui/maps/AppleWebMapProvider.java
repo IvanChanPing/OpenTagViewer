@@ -496,6 +496,11 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
     }
 
     @Override
+    public TagPin.Look pinLook() {
+        return TagPin.Look.IOS;
+    }
+
+    @Override
     public String addMarker(MapMarker marker) {
         final Bitmap icon = this.iconOf(marker);
         try {
@@ -506,6 +511,7 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
                     .put("icon", dataUrl(icon, marker.getAlpha()))
                     .put("width", icon.getWidth() / this.density)
                     .put("height", icon.getHeight() / this.density)
+                    .put("below", (1 - marker.getAnchorY()) * icon.getHeight() / this.density)
                     .put("z", marker.getZIndex())
                     .put("visible", marker.isVisible());
             this.markers.put(marker.getId(), pin);
@@ -526,7 +532,7 @@ public class AppleWebMapProvider implements IMapProvider, DefaultLifecycleObserv
         if (marker.getIconResourceId() != 0) {
             return VectorImageGeneratorUtil.vectorToBitmap(resources, marker.getIconResourceId());
         }
-        return VectorImageGeneratorUtil.makeMarker(resources, "", DEFAULT_PIN_COLOR);
+        return VectorImageGeneratorUtil.makeBlankMarker(resources, DEFAULT_PIN_COLOR);
     }
 
     /** The page's pins have no opacity of their own, so it goes into the picture. */

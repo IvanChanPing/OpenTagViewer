@@ -154,9 +154,10 @@ final class FakeMapView extends View {
 
             final Bitmap icon = marker.getIconBitmap();
             if (icon != null) {
-                // Bottom-centre anchored, which is where a pin's point is - the same anchor the
-                // real providers use, so a pin drawn here sits over the same spot.
-                canvas.drawBitmap(icon, x - icon.getWidth() / 2f, y - icon.getHeight(), null);
+                // The same anchor the real providers use, so a pin drawn here sits over the same
+                // spot.
+                canvas.drawBitmap(icon, x - icon.getWidth() / 2f,
+                        y - icon.getHeight() * marker.getAnchorY(), null);
             } else {
                 this.drawDefaultPin(canvas, x, y);
             }
