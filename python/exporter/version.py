@@ -48,7 +48,7 @@ report that says which is worth more than one that says "the exporter".
 """
 
 GITHUB_ISSUES_LINK = (
-    "https://github.com/parawanderer/OpenTagViewer/issues/new?template=exporter-bug.yml"
+    "https://github.com/wanderdev0/OpenTagViewer/issues/new?template=exporter-bug.yml"
 )
 """
 Where to report something neither the user nor this program can fix.

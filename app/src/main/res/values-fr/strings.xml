@@ -464,7 +464,7 @@ Si Apple a simplement refusé la requête, il vaut mieux attendre et réessayer.
     <string name="updates_subtitle_current">Version %1$s · À jour</string>
     <string name="updates_subtitle_available">Version %1$s · %2$s disponible</string>
     <string name="updates_checking">Vérification sur GitHub…</string>
-    <string name="updates_check_failed">Impossible de joindre GitHub. Réessayez plus tard.</string>
+    <string name="updates_check_failed">Impossible de rechercher les mises à jour. Réessayez plus tard.</string>
     <string name="updates_turn_on">Activer</string>
     <string name="updates_turn_off">Désactiver</string>
     <string name="updates_check_now">Vérifier maintenant</string>
@@ -488,4 +488,5 @@ Si Apple a simplement refusé la requête, il vaut mieux attendre et réessayer.
     <string name="login_failed_no_find_my_token">Apple vous a connecté, mais une connexion via un serveur distant ne permet pas de charger les positions de vos balises. Connectez-vous plutôt depuis ce téléphone.</string>
     <string name="login_sign_in_from_this_phone">Se connecter depuis ce téléphone</string>
     <string name="login_failed_no_find_my_token_local">Apple vous a connecté, mais n\'a pas donné à cette connexion l\'accès à Localiser : les positions de vos balises ne peuvent pas être chargées. Merci de le signaler avec un journal.</string>
+    <string name="updates_subtitle_failed">Version %1$s · Échec de la dernière vérification</string>
 </resources>

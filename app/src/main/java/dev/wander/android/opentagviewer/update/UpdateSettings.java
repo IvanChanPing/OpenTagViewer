@@ -51,7 +51,7 @@ public class UpdateSettings {
         return this.prefs.getString(LATEST_URL, null);
     }
 
-    /** Record a check's answer. {@code newest} is null when GitHub listed no app release. */
+    /** Record a check's answer. {@code newest} is null when the answer had no app release in it. */
     public void recordCheck(final long at, @Nullable final UpdateCheck.Release newest) {
         final SharedPreferences.Editor edit = this.prefs.edit().putLong(LAST_CHECK_AT, at);
         if (newest == null) {

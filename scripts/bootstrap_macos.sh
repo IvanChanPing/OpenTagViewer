@@ -18,7 +18,7 @@
 #
 set -uo pipefail
 
-REPO_URL="${REPO_URL:-https://github.com/parawanderer/OpenTagViewer.git}"
+REPO_URL="${REPO_URL:-https://github.com/wanderdev0/OpenTagViewer.git}"
 BRANCH="${1:-${BRANCH:-main}}"
 DEST="${DEST:-$HOME/OpenTagViewer}"
 
@@ -156,7 +156,7 @@ macos_major="$(sw_vers -productVersion | cut -d. -f1)"
 if [ "$macos_major" -ge 15 ] 2>/dev/null; then
     printf '\nNOTE: on macOS %s the key cannot be extracted automatically.\n' "$macos_major"
     printf '      You will need to pass --key. See:\n'
-    printf '      https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Manually-Export-AirTags\n'
+    printf '      https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Manually-Export-AirTags\n'
 fi
 
 # ---------------------------------------------------------------------------------------
