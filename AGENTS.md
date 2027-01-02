@@ -645,6 +645,14 @@ reached the wire, the request still failed, and that false negative sent the inv
 from the right answer for hours. A test that changes a value next to the one being sent proves
 nothing; print what actually goes out, or assert on the source line that composes it.
 
+**HTTP 200 can still carry a refusal.** In [#346](https://github.com/wanderdev0/OpenTagViewer/issues/346)
+Grand Slam returned `ec=-20970` at `init`, before the password proof or SMS. Check the calling
+app name in `Request.cpd.capp` on both steps. The edge check sends no sign-in plist, so it
+misses this. The name is FindMy.py's `app_name` argument, which is not stored with the account:
+pass it to `AppleAccount.from_json` too, or a restored session reauthenticates as `FindMy.py`.
+`TestGrandSlamCaller` checks the serialized requests on
+both fresh and restored accounts.
+
 ### 19. The fork has pull requests too, and nobody is looking at them
 
 `parawanderer/FindMy.py` is where every Apple-protocol fix lands, and it accepts pull requests
@@ -764,6 +772,16 @@ Unicorn, in `libmacadi.so` (`app/src/main/cpp/macadi/`, ported from sacca97/os-f
   Apple's link, **Choose a file** and **Retry**. `MacCoreAdiFetcher.importFrom` takes the iTunes
   disk image or the library and checks both against the download's own pins.
   `SuppliedCoreAdiFlowTest` fails if the screen skips the offer again.
+- **A server is never the answer to a refused sign-in.** The screen offered one after every refusal
+  by Apple up to and including 1.2.1, and stored the choice, so the next sign-in worked and loaded no locations
+  (#311, #347). `main.sessionToStore` now refuses to hand over a session with no `searchPartyToken`.
+  It is the only step every sign-in passes: a check in `loginSync` misses the accounts that need a
+  code or have terms to accept, because it returns before either. The error offers **Sign in from
+  this phone**, and that button has to stay: Settings is behind the sign-in, so without it anybody
+  with a server stored is locked out. `AServerSignInLoadsNoLocationsTest` covers it.
+- **`ensureReady` asks which source is wanted before it reuses the open Mac.** `Shared` lives as
+  long as the process, so with the order reversed a Mac opened for a failed sign-in answered for a
+  server chosen afterwards, and for a restored session that was never its own.
 - **One identity, kept forever** - rule 11, with more at stake. `files/anisette/mac/identity.json`
   and `store/` belong together: the library hashes the host UUID into the machine id, Apple binds
   the provisioning to the device id, and the Find My token only works alongside Anisette from the
@@ -882,6 +900,55 @@ the row (`moveToFirst()`), and do the same for any `PRAGMA` run for its effect.
 (`VACUUM` too) after one the user asked for. `freelist_count` is no help in deciding when: with
 `auto_vacuum` on it is always 0. `CompactingAfterDeletingHistoryTest` reads the files byte for byte
 for text only the deleted rows carried, and both of its tests fail with the cursor left unread.
+
+### 25. Python trusts the CA list this repository pins, not the one Chaquopy shipped
+
+**Chaquopy decides which certificate authorities the app's Python trusts, and its answer is
+frozen.** It replaces `ssl.SSLContext.set_default_verify_paths` so every context loads a
+`cacert.pem` bundled with Chaquopy, which only changes when the Chaquopy version does. FindMy.py adds
+Apple's root on top of that list rather than pinning, and nothing checks revocation.
+
+That cost something in October 2026, when the private keys of eight eMudhra intermediate CAs turned
+out to be computable from their public certificates (GHSA-6q48-6c7w-9gw2 / CVE-2026-144304).
+Chaquopy 16.1.0's list, from May 2025, still trusted both the root the six TLS ones chain to and the
+root that cross-signed all eight, and the APK's Python 3.12.7 has no denylist. So app 1.2.0 would
+accept a certificate forged for `setup.icloud.com` from anyone on the network path. Nothing failed,
+and every test passed.
+
+`trust_store.py` replaces the list with `certifi`'s when it is imported, and leaves
+`DISTRUSTED_ROOTS` out of whatever list a context loads by default, Chaquopy's included when certifi
+cannot be used. **A context handed a list of its own is not filtered**, so do not pass a full CA list
+through `cafile=` or `load_verify_locations`. Four things follow:
+
+- **Move `certifi` forward when a CA incident lands**, in rule 14's four places.
+  `test_trust_store.py` and `python/test/test_certs.py` fail if the pinned version carries a refused
+  root.
+- **Keep `import trust_store` first in `main.py`.** aiohttp builds its default SSL contexts when it
+  is imported, and one built before the swap keeps Chaquopy's list.
+- **A newer Chaquopy does not retire this.** Its list is frozen at its own release, just later.
+- **Freeze the exporter on a Python that has CPython's denylist** (CVE-2026-115557): 3.11.18,
+  3.12.16, 3.13.18, 3.14.10, 3.15.2, or newer than those. Both build workflows stop on anything
+  older. 3.13.18 is source-only, so python.org and setup-python have no Windows or macOS build of it,
+  and those jobs set `UV_PYTHON_PREFERENCE: only-managed` to build on uv's. Drop that and uv takes the
+  runner's 3.13.17. Linux does get it from setup-python, which is what `check-latest` is there for.
+
+The desktop exporter gets the same `certifi` through `uv.lock`. `exporter/certs.py` hands it to
+OpenSSL whenever the system has no default CA file, and on Windows that is every run, not only
+frozen ones. **On Windows the pin alone does not remove these roots**: Python also loads the system's
+ROOT store, which can hold both. What refuses the compromised intermediates there is the interpreter's
+denylist, which is why the version check above is not optional.
+
+### 26. Never match on the repository owner's name, and never ask GitHub by it
+
+The account was renamed from `parawanderer` to `wanderdev0`. GitHub redirects the old address, so
+nothing failed: the update check still got its answer, but every `html_url` in it carried the new
+name, the check compared them with the old one, refused all of them, and Settings said "Up to
+date". 1.2.0 and 1.2.1 shipped that way and cannot be told about any later release.
+
+`UpdateCheck` asks by repository id (`/repositories/950297516`) and accepts any owner in the page
+address. The id is also the safer one: a released name can be registered by somebody else, and a
+repository of the same name there ends the redirect. Links written out in full use `wanderdev0`.
+An answer with nothing recognisable in it is a failed check, never "nothing new".
 
 ---
 
@@ -1132,7 +1199,7 @@ python -m pyright app/src/main/python/main.py
 
 ## Adding user-facing strings
 
-The app ships ten locales. A string missing from one of them silently falls back to English
+The app ships eleven locales. A string missing from one of them silently falls back to English
 for those users — the build succeeds, and it looks fine in whichever language you speak. Use
 the helper rather than editing ten files:
 

@@ -52,6 +52,7 @@ public class FakeMapProvider implements IMapProvider {
 
     private View mapView;
     private MapStyle style;
+    private boolean hasDarkMap = true;
     private int nextId = 0;
 
     /** Set once {@link #initialize} has called its callback back, as a real provider would. */
@@ -138,6 +139,16 @@ public class FakeMapProvider implements IMapProvider {
         if (drawn != null) {
             drawn.postInvalidateOnAnimation();
         }
+    }
+
+    /** Be a provider whose map stays light in dark mode, as OpenStreetMap's does. */
+    public void haveOnlyALightMap() {
+        this.hasDarkMap = false;
+    }
+
+    @Override
+    public boolean hasDarkMap() {
+        return this.hasDarkMap;
     }
 
     @Override

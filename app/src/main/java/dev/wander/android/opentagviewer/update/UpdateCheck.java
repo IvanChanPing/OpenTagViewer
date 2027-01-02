@@ -31,14 +31,22 @@ import lombok.Value;
  */
 public final class UpdateCheck {
 
+    /**
+     * Asked for by repository id, which a rename does not change. The owner's old name can be
+     * registered by somebody else, and then a URL with that name in it would be theirs.
+     */
     public static final String RELEASES_URL =
-            "https://api.github.com/repos/parawanderer/OpenTagViewer/releases?per_page=30";
+            "https://api.github.com/repositories/950297516/releases?per_page=30";
 
     /**
      * The only pages this will ever send somebody to. The URL comes from GitHub's answer, and
      * an answer is not something to open in a browser unchecked.
+     *
+     * <p>Any owner, because GitHub writes the current one: this once named the owner, and when
+     * the account was renamed 1.2.0 and 1.2.1 refused every release and said "Up to date".
      */
-    static final String RELEASE_PAGES = "https://github.com/parawanderer/OpenTagViewer/releases/";
+    private static final Pattern RELEASE_PAGE = Pattern.compile(
+            "^https://github\\.com/[A-Za-z0-9-]+/OpenTagViewer/releases/.+$");
 
     private static final Pattern APP_TAG = Pattern.compile("^android-app-v(\\d+(?:\\.\\d+)*)$");
     private static final Pattern VERSION = Pattern.compile("^(\\d+(?:\\.\\d+)*)");
@@ -62,7 +70,7 @@ public final class UpdateCheck {
         this.url = url;
     }
 
-    /** The newest published app release, or empty if GitHub lists none. */
+    /** The newest published app release, or empty if the answer has none this recognises. */
     public Optional<Release> newest() throws IOException {
         final HttpURLConnection connection = (HttpURLConnection) new URL(this.url).openConnection();
         try {
@@ -98,7 +106,7 @@ public final class UpdateCheck {
             }
             final Matcher tag = APP_TAG.matcher(release.path("tag_name").asText(""));
             final String page = release.path("html_url").asText("");
-            if (!tag.matches() || !page.startsWith(RELEASE_PAGES)) {
+            if (!tag.matches() || !RELEASE_PAGE.matcher(page).matches()) {
                 continue;
             }
             if (newest == null || compare(tag.group(1), newest.getVersion()) > 0) {

@@ -4,11 +4,11 @@
    <img src="./opentagviewer_icon_xs.png"/> OpenTagViewer
 </h1>
 
-[![Android build & tests](https://github.com/parawanderer/OpenTagViewer/actions/workflows/build-debug.yml/badge.svg?branch=main)](https://github.com/parawanderer/OpenTagViewer/actions/workflows/build-debug.yml)
-[![Exporter tests](https://github.com/parawanderer/OpenTagViewer/actions/workflows/macos-scripts-python.yml/badge.svg?branch=main)](https://github.com/parawanderer/OpenTagViewer/actions/workflows/macos-scripts-python.yml)
-[![Release](https://github.com/parawanderer/OpenTagViewer/actions/workflows/build-release.yml/badge.svg)](https://github.com/parawanderer/OpenTagViewer/actions/workflows/build-release.yml)
-[![Apple's ADI libraries](https://github.com/parawanderer/OpenTagViewer/actions/workflows/check-adi-libraries.yml/badge.svg)](https://github.com/parawanderer/OpenTagViewer/actions/workflows/check-adi-libraries.yml)
-[![Apple's sign-in edge](https://github.com/parawanderer/OpenTagViewer/actions/workflows/check-gsa-edge.yml/badge.svg)](https://github.com/parawanderer/OpenTagViewer/actions/workflows/check-gsa-edge.yml)
+[![Android build & tests](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/build-debug.yml/badge.svg?branch=main)](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/build-debug.yml)
+[![Exporter tests](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/macos-scripts-python.yml/badge.svg?branch=main)](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/macos-scripts-python.yml)
+[![Release](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/build-release.yml/badge.svg)](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/build-release.yml)
+[![Apple's ADI libraries](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/check-adi-libraries.yml/badge.svg)](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/check-adi-libraries.yml)
+[![Apple's sign-in edge](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/check-gsa-edge.yml/badge.svg)](https://github.com/wanderdev0/OpenTagViewer/actions/workflows/check-gsa-edge.yml)
 
 
 > [!NOTE]
@@ -49,12 +49,12 @@ This project is a relatively polished looking Android/Java UI-wrapper around the
 | What | Works? | |
 | --- | --- | --- |
 | **AirTag** | ✅ | What most people are here for |
-| **Third-party trackers that work with Apple Find My** (Chipolo, Pebblebee, Mili MiTag, eufy and similar) | ✅ | Should work; [reports welcome](https://github.com/parawanderer/OpenTagViewer/issues) |
+| **Third-party trackers that work with Apple Find My** (Chipolo, Pebblebee, Mili MiTag, eufy and similar) | ✅ | Should work; [reports welcome](https://github.com/wanderdev0/OpenTagViewer/issues) |
 | **AirPods, and other Find My accessories** | ✅ | Works where Apple stores a usable key for it. Lightly tested |
-| **Self-made tags** ([OpenHaystack](https://github.com/seemoo-lab/openhaystack), [Macless Haystack](https://github.com/dchristl/macless-haystack)) | ✅ | Works; requires creating an export by [CLI](https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Export-AirTags-With-The-CLI) or [Wizard](https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Export-AirTags) |
-| **Your own iPhone, iPad or Mac** | ⚠️ | Partial coverage (see issue [#131](https://github.com/parawanderer/OpenTagViewer/issues/131)) |
+| **Self-made tags** ([OpenHaystack](https://github.com/seemoo-lab/openhaystack), [Macless Haystack](https://github.com/dchristl/macless-haystack)) | ✅ | Works; requires creating an export by [CLI](https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Export-AirTags-With-The-CLI) or [Wizard](https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Export-AirTags) |
+| **Your own iPhone, iPad or Mac** | ⚠️ | Partial coverage (see issue [#131](https://github.com/wanderdev0/OpenTagViewer/issues/131)) |
 | **A tag someone shared with you** through Apple's own sharing | ❌ | Only the account that *owns* a tag can export it. Ask the owner to export it and send you the zip |
-| **Google Find Hub trackers** | 🧪 | Experimental. Needs a self-hosted service, see the [setup guide](https://github.com/parawanderer/OpenTagViewer/wiki/%5BGoogle%5D-How-To:-Find-Hub-Trackers). An on-device version is [#257](https://github.com/parawanderer/OpenTagViewer/issues/257) |
+| **Google Find Hub trackers** | 🧪 | Experimental. Needs a self-hosted service, see the [setup guide](https://github.com/wanderdev0/OpenTagViewer/wiki/%5BGoogle%5D-How-To:-Find-Hub-Trackers). An on-device version is [#257](https://github.com/wanderdev0/OpenTagViewer/issues/257) |
 | **Tile, Samsung SmartTag** | ❌ | Different networks entirely, with nothing in common with Apple's. |
 
 
@@ -62,7 +62,7 @@ This project is a relatively polished looking Android/Java UI-wrapper around the
 
 ### Requirements 🤓
 
-1. An Android phone with [the `OpenTagViewer` app installed](https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Install-App)
+1. An Android phone with [the `OpenTagViewer` app installed](https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Install-App)
 2. A (free) [Apple Account](https://account.apple.com/) with 2FA enabled to be via either `SMS` or `Trusted Device`
 3. One or more of:
    1. **AirTags**;
@@ -73,18 +73,18 @@ This project is a relatively polished looking Android/Java UI-wrapper around the
 1. Read them from iCloud, in the app (requires only your Android phone)
 2. Export a zip on a computer, import it (requires a computer once during export)
 
-👉 [Which route should I use?](https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Get-AirTags-into-App)
+👉 [Which route should I use?](https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Get-AirTags-into-App)
 
 
 ### How to view my AirTag on my Android Phone?!
 
-See [📖 wiki](https://github.com/parawanderer/OpenTagViewer/wiki) for more details:
+See [📖 wiki](https://github.com/wanderdev0/OpenTagViewer/wiki) for more details:
 
-1. [Install the app](https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Install-App) and log in to your Apple Account, and either (or both):
+1. [Install the app](https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Install-App) and log in to your Apple Account, and either (or both):
    1. Use the **iCloud login method** (when you are the owner of official FindMy-compatible devices that show up in the official FindMy app):
-      1. Follow the steps [here](https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Connect-Your-iCloud-Account) explaining how to link your account
+      1. Follow the steps [here](https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Connect-Your-iCloud-Account) explaining how to link your account
    2. Use the **zip method**:
-      1. Create an export `.zip` file by following [this wiki guide](https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Export-AirTags#the-export-wizard--recommended)
+      1. Create an export `.zip` file by following [this wiki guide](https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Export-AirTags#the-export-wizard--recommended)
       2. Import the `.zip` file in the app
 2. Profit: you can now track your AirTags on your Android Phone indefinitely!
 
@@ -104,10 +104,10 @@ To get started with the repo, see:
 
 The app works without these, but they are the open questions for anyone with a tag and a Bluetooth sniffer:
 
-- [#201](https://github.com/parawanderer/OpenTagViewer/issues/201): playing a sound on a tag that is still near its owner
-- [#166](https://github.com/parawanderer/OpenTagViewer/issues/166): registering an AirTag without an iPhone or iPad
+- [#201](https://github.com/wanderdev0/OpenTagViewer/issues/201): playing a sound on a tag that is still near its owner
+- [#166](https://github.com/wanderdev0/OpenTagViewer/issues/166): registering an AirTag without an iPhone or iPad
 
-What is known so far is collected in [docs/owner-connected-tags.md](./docs/owner-connected-tags.md), and everything on the topic is labelled [`@hardware`](https://github.com/parawanderer/OpenTagViewer/issues?q=label%3A%40hardware).
+What is known so far is collected in [docs/owner-connected-tags.md](./docs/owner-connected-tags.md), and everything on the topic is labelled [`@hardware`](https://github.com/wanderdev0/OpenTagViewer/issues?q=label%3A%40hardware).
 
 ### Credits
 

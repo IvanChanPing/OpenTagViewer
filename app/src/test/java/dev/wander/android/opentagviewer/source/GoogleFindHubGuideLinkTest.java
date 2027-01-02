@@ -28,7 +28,7 @@ public class GoogleFindHubGuideLinkTest {
 
         final String page = properties.getProperty("googleFindHubWikiPage");
 
-        assertEquals("https://github.com/parawanderer/OpenTagViewer/wiki/%5BGoogle%5D-How-To:-Find-Hub-Trackers", page);
+        assertEquals("https://github.com/wanderdev0/OpenTagViewer/wiki/%5BGoogle%5D-How-To:-Find-Hub-Trackers", page);
         assertTrue("it should be a page of this project's wiki",
                 page.startsWith(properties.getProperty("projectWiki") + "/"));
     }

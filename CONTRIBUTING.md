@@ -31,7 +31,7 @@ the [command line tools](https://developer.android.com/studio#command-tools), an
 <summary>How to clone and initially configure the project...</summary>
 
 ```bash
-git clone https://github.com/parawanderer/OpenTagViewer.git
+git clone https://github.com/wanderdev0/OpenTagViewer.git
 cd OpenTagViewer
 ```
 
@@ -137,7 +137,7 @@ To make your local builds interchangeable with CI's, put the same keystore at
 `app/debug-keystore.jks`:
 
 ```bash
-gh secret list -R parawanderer/OpenTagViewer     # confirms it exists; secrets cannot be read back
+gh secret list -R wanderdev0/OpenTagViewer     # confirms it exists; secrets cannot be read back
 # Ask a maintainer for the file, then:
 ls -l app/debug-keystore.jks
 keytool -list -v -keystore app/debug-keystore.jks -storepass android -alias androiddebugkey \
@@ -807,7 +807,7 @@ It cannot live in the clone you do not have yet, so fetch it with `curl`, which 
 ship:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/parawanderer/OpenTagViewer/main/scripts/bootstrap_macos.sh
+curl -fsSLO https://raw.githubusercontent.com/wanderdev0/OpenTagViewer/main/scripts/bootstrap_macos.sh
 less bootstrap_macos.sh          # read it before running it
 bash bootstrap_macos.sh          # or: bash bootstrap_macos.sh some-branch
 ```
@@ -831,7 +831,7 @@ until git --version >/dev/null 2>&1 && python3 --version >/dev/null 2>&1; do
 done
 
 # 2. The code. Swap the branch for whatever you are testing.
-git clone -b main --depth 1 https://github.com/parawanderer/OpenTagViewer.git
+git clone -b main --depth 1 https://github.com/wanderdev0/OpenTagViewer.git
 cd OpenTagViewer/python
 
 # 3. Dependencies, isolated from the system Python.
@@ -974,9 +974,9 @@ run regardless: each AES entry carries a fresh random salt.
 | `build-debug.yml` | Android build inputs change | Instrumented tests on an emulator, JVM tests, Chaquopy bridge tests, debug APK. Also publishes the generated Room schemas as `room-schemas`, so a version bump made without an Android toolchain can still commit the JSON rule 1 requires |
 | `build-release.yml` | on release | Translation check, JVM tests, Chaquopy bridge tests and an unsigned release APK in one job; signing in a second job that alone holds the key; attaching it to the release in a third |
 | `macos-scripts-python.yml` | `python/**` or its own changes, or by hand | Exporter and shared-package tests across Python 3.10–3.13 on macOS 15, and 3.13 on Ubuntu under Xvfb |
-| `macos-exporter-python.yml` | on release | Tag/version check, exporter tests, and the PyInstaller build for macOS (both architectures), Windows and Linux |
-| `exporter-build-check.yml` | PR and push to `main`, `python/**` | Builds the Windows binary, starts it, and runs the emulated Mac's engine from inside it (`--run-emulated-mac … info`, which sends Apple nothing but the library download). The release workflow above only runs on `release: published`, so without this a broken bundle is first run by whoever downloads it |
-| `update-contributors.yml` | weekly, **and on merging a PR by anyone but the owner** | Regenerates the contributor list on the Information page, opens a PR if it changed. The merge run names who it expected to find and fails if GitHub's cached stats did not have them yet — the weekly run is still the guarantee |
+| `macos-exporter-python.yml` | on release | Tag/version check, exporter tests, a check that the Python it freezes rejects the compromised eMudhra certificates (AGENTS.md rule 25), and the PyInstaller build for macOS (both architectures), Windows and Linux |
+| `exporter-build-check.yml` | PR and push to `main`, `python/**` | Checks that the Python it freezes rejects the compromised eMudhra certificates (AGENTS.md rule 25), builds the Windows binary, starts it, and runs the emulated Mac's engine from inside it (`--run-emulated-mac … info`, which sends Apple nothing but the library download). The release workflow above only runs on `release: published`, so without this a broken bundle is first run by whoever downloads it |
+| `update-contributors.yml` | weekly, **and on merging a PR by anyone but the owner** | Regenerates the contributor list on the Information page, opens a PR if it changed. The merge run is triggered by the push to `main`, looks up whose PR it was, and warns if GitHub's stats do not have them yet — the weekly run is still the guarantee |
 | `check-adi-libraries.yml` | weekly | Checks Apple's ADI libraries still match what is checked in, opens an issue if they drifted |
 | `native-stubs.yml` | `app/src/main/cpp/**`, `app/src/test/cpp/**` changes | Builds the stand-ins for Apple's two stubbed libraries on x86_64 and arm64 Linux and checks what they export and return. Seconds, no Android |
 | `adi-on-bionic.yml` | `app/src/main/cpp/**`, `adi-libraries.json`, `AdiFunction.java`, its own directory | Loads and initialises Apple's real ADI libraries on x86_64 and arm64 Linux under Android 9 and Android 14 bionic, with no emulator, and checks the pre-#232 stub still fails. About a minute cold, seconds warm |

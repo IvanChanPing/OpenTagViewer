@@ -57,6 +57,7 @@ Input format
         "de": "Wie erhalte ich die ZIP-Datei?",
         "fr": "Comment obtenir l'archive zip ?",
         "nl": "Hoe kom ik aan de zip?",
+        "pt-rBR": "Como obtenho o zip?",
         "ru": "Как получить zip-архив?",
         "ja": "zip ファイルの入手方法",
         "ko": "zip 파일은 어떻게 받나요?",

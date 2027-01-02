@@ -28,7 +28,7 @@ public final class UpdatePolicy {
     }
 
     /** What the Settings row says after the version. */
-    public enum RowState { OFF, NOT_CHECKED, UP_TO_DATE, AVAILABLE }
+    public enum RowState { OFF, NOT_CHECKED, CHECK_FAILED, UP_TO_DATE, AVAILABLE }
 
     /**
      * The row's state. A newer version is shown even with checks turned off since, because it
@@ -42,7 +42,11 @@ public final class UpdatePolicy {
         if (!Boolean.TRUE.equals(enabled)) {
             return RowState.OFF;
         }
-        return lastCheckAt <= 0 ? RowState.NOT_CHECKED : RowState.UP_TO_DATE;
+        if (lastCheckAt <= 0) {
+            return RowState.NOT_CHECKED;
+        }
+        // This app is itself a release, so an answer without one is an answer not understood.
+        return known == null ? RowState.CHECK_FAILED : RowState.UP_TO_DATE;
     }
 
     /**

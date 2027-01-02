@@ -33,9 +33,8 @@
     <string name="login_failed_x">登入失敗：%1$s</string>
     <string name="email_or_phone_number">電子郵件或手機號碼</string>
     <string name="password">密碼</string>
-    <string name="apple_account">Apple 帳號</string>
     <string name="login">登入</string>
-    <string name="welcome">歡迎！</string>
+    <string name="welcome">歡迎</string>
     <string name="auth_by_sms_to_x">簡訊 (%1$s)</string>
     <string name="auth_by_trusted_device">受信任裝置</string>
     <string name="choose_your_server">選擇你的伺服器</string>
@@ -393,12 +392,11 @@
 
 如果只是 Apple 拒絕了請求，先等一會兒再試。若持續失敗，附上此日誌的回報才能讓問題獲得修正。</string>
     <string name="login_failed_apple_asked_to_wait">Apple 拒絕了此次登入，並要求等待 %1$s 後再試。這是 Apple 的拒絕，不是你的 Apple ID 或密碼有問題。</string>
-    <string name="login_try_remote_anisette">嘗試遠端伺服器</string>
     <string name="login_failed_icloud_refused">密碼和驗證碼都通過了，但接著 Apple 沒有為此帳戶開放 iCloud。這與服務條款無關。以同樣方式登入的其他應用程式也回報，從未在 Apple 裝置上使用過的 Apple ID 會出現這種情況；登入 appleid.apple.com 並補齊帳戶資訊——例如新增付款方式——通常就能解決。只是等待通常沒有用。</string>
-    <string name="anisette_login_crashes_here">Apple 的登入函式庫在這支手機上會當機，因此這一步改由伺服器完成。其他功能一切正常。我們還不知道為什麼會在部分手機上發生，附上你的機型回報會有幫助。</string>
+    <string name="anisette_login_crashes_here">Apple 的登入函式庫在這支手機上會當機，因此這一步只能由伺服器完成。目前透過伺服器登入無法載入你的標籤位置。我們還不知道為什麼會在部分手機上發生，附上你的機型回報會有幫助。</string>
     <string name="anisette_report_crash">回報這支手機</string>
-    <string name="anisette_crash_report_body">Apple 的登入函式庫在這支手機上一載入就會當機。它在大多數手機上都能正常運作，我們還不知道受影響的手機有什麼共通點。\n\nOpenTagViewer 現在改用伺服器完成這一步，因此你可以正常登入和使用 App。附上下方資訊的回報能幫助我們找到原因。</string>
-    <string name="login_failed_refused_before_password">Apple 在檢查你的密碼之前就拒絕開始登入此 Apple ID，所以重新輸入密碼沒有用。請確認你能否在 account.apple.com 登入，以及 Apple 是否在那裡要求你做什麼。遠端伺服器會以另一台裝置的身分出現在 Apple 面前，值得一試。Apple 的回覆：%1$s</string>
+    <string name="anisette_crash_report_body">Apple 的登入函式庫在這支手機上一載入就會當機。它在大多數手機上都能正常運作，我們還不知道受影響的手機有什麼共通點。\n\n在這支手機上，這一步只能由伺服器完成，而目前透過伺服器登入無法載入你的標籤位置。附上下方資訊的回報能幫助我們找到原因。</string>
+    <string name="login_failed_refused_before_password">Apple 在檢查你的密碼之前就拒絕開始登入此 Apple ID，所以重新輸入密碼沒有用。請確認你能否在 account.apple.com 登入，以及 Apple 是否在那裡要求你做什麼。Apple 的回覆：%1$s</string>
     <string name="extra_sources_explainer">實驗性功能。透過你自己的 googlefind 服務定位 Google 帳戶中的追蹤器。可將其新增為裝置，或連結到某個裝置，讓兩個網路的報告顯示在同一個標記上。</string>
     <string name="google_find_hub_explainer">透過 googlefind 服務取得你 Google 帳戶中追蹤器的報告。只在重新整理標籤時要求新位置。</string>
     <string name="server_url">伺服器位址</string>
@@ -462,10 +460,11 @@
     <string name="updates_title">App 更新</string>
     <string name="updates_subtitle_off">版本 %1$s · 檢查已關閉</string>
     <string name="updates_subtitle_unchecked">版本 %1$s · 尚未檢查</string>
+    <string name="updates_subtitle_failed">版本 %1$s · 上次檢查失敗</string>
     <string name="updates_subtitle_current">版本 %1$s · 已是最新</string>
     <string name="updates_subtitle_available">版本 %1$s · 可更新至 %2$s</string>
     <string name="updates_checking">正在檢查 GitHub…</string>
-    <string name="updates_check_failed">無法連線到 GitHub，請稍後再試。</string>
+    <string name="updates_check_failed">無法檢查更新，請稍後再試。</string>
     <string name="updates_turn_on">開啟</string>
     <string name="updates_turn_off">關閉</string>
     <string name="updates_check_now">立即檢查</string>
@@ -486,6 +485,16 @@
     <string name="erase_all_data_confirm_message">此手機上的所有標籤將被刪除，連同其金鑰、位置記錄、匯入來源以及 iCloud 連結。你將登出 Apple 帳戶。你的設定會保留。\n\n此操作無法復原。從檔案匯入的標籤只有再次匯入該檔案才能恢復。\n\n這不會將此 App 從你的 Apple 帳戶中移除。移除需要在 Apple 裝置上進行。</string>
     <string name="erase_all_data_confirm_button">清除</string>
     <string name="error_erasing_data">無法清除此手機上的全部資料，因此你仍處於登入狀態。你的標籤仍在，但 iCloud 連結可能已被移除。請再試一次。</string>
+    <string name="login_failed_no_find_my_token">Apple 已讓你登入，但透過遠端伺服器登入無法載入你的標籤位置。請改為從這支手機登入。</string>
+    <string name="login_sign_in_from_this_phone">從這支手機登入</string>
+    <string name="login_failed_no_find_my_token_local">Apple 已讓你登入，但沒有給這次登入「尋找」的存取權限，因此無法載入你的標籤位置。請附上記錄檔回報此問題。</string>
+    <string name="login_setup_subtitle">設定 OpenTagViewer</string>
+    <string name="login_sign_in_title">登入</string>
+    <string name="login_sign_in_subtitle">使用你的 Apple 帳號</string>
+    <string name="login_continue">繼續</string>
+    <string name="login_back">返回</string>
+    <string name="login_server_connected">已連線</string>
+    <string name="lang_pt_br">葡萄牙語 巴西 (Português)</string>
     <string name="map_provider_maplibre">MapLibre（iOS 配色）</string>
     <string name="map_provider_crashed">上次開啟 MapLibre 時發生當機，因此改為顯示 OpenStreetMap。如要重試，請在設定中選擇 MapLibre。</string>
 </resources>

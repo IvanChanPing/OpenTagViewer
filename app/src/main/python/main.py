@@ -1,3 +1,7 @@
+# First, before anything imports aiohttp: it builds its default SSL contexts at import time, and one
+# built before this would keep Chaquopy's frozen CA list. See trust_store.py and AGENTS.md rule 25.
+import trust_store  # noqa: F401 - installs the CA list when imported
+
 from enum import Enum
 from typing import Any, NamedTuple, cast
 import json
@@ -310,6 +314,26 @@ def _anisetteProvider(anisetteServerUrl: str, localAnisette: Any = None, **ident
         anisetteServerUrl, timeout=LOGIN_TIMEOUT_SECONDS, **identityKwargs)
 
 
+def _hasFindMyToken(account: AppleAccount) -> bool:
+    """
+    Whether Apple issued the Find My token at sign-in.
+
+    `service_tokens` is the iCloud service tokens obtained while logging in, keyed by
+    service name, and `fetch_raw_reports` reads `searchPartyToken` from it for every
+    request. An empty token is no token: nothing Apple issues here is an empty string.
+    Any failure to read the tokens counts as none issued - refusing the sign-in with its
+    own reason is still right then, because a session that cannot prove its token is
+    not one to store.
+    """
+    try:
+        tokens = account.service_tokens
+    except Exception:
+        return False
+    if not tokens:
+        return False
+    return bool(tokens.get("searchPartyToken"))
+
+
 def loginSync(email: str, password: str, anisetteServerUrl: str,
               localAnisette: Any = None) -> dict:
     # Bound before the try so the failure path can tell "no account was ever built" from "the
@@ -338,6 +362,7 @@ def loginSync(email: str, password: str, anisetteServerUrl: str,
         # the Anisette fetch happens inside the login but from the provider's own client.
         acc = AppleAccount(
             anisette,
+            app_name=app_identity.APP_CLOUDKIT_DEVICE_NAME,
             timeout=LOGIN_TIMEOUT_SECONDS,
             **app_identity.deviceIdsForNewSession(localAnisette),
         )
@@ -407,6 +432,8 @@ def loginSync(email: str, password: str, anisetteServerUrl: str,
         # the bad *write* that issues #43 and #119 are about.
         if reason == REASON_TERMS and acc is not None:
             failure["account"] = acc
+        elif acc is not None:
+            closeAccount(acc)
 
         return failure
 
@@ -440,6 +467,27 @@ def exportToString(account: AppleAccount) -> str:
 # "aniRemote" - see LocalAnisetteProvider. So this stays the only supported stored type, and
 # saved logins remain restorable by any build.
 SUPPORTED_ANISETTE_TYPE = "aniRemote"
+
+
+def sessionToStore(account: AppleAccount) -> dict:
+    """
+    The finished sign-in as `{"session": ...}`, or `{"error", "reason"}` when it must not be stored.
+
+    **Here rather than in `loginSync`, because this is the one step every sign-in goes through.**
+    `loginSync` returns before a second factor is entered, and before terms are accepted, so a
+    check there misses most accounts - see :data:`REASON_NO_FIND_MY_TOKEN` for what it is for.
+
+    Only a finished sign-in is judged: `service_tokens` cannot be read in any other state.
+    """
+    if account.login_state == LoginState.LOGGED_IN and not _hasFindMyToken(account):
+        closeAccount(account)
+        return {
+            "error": "Apple signed in but did not issue a Find My token "
+                     "(searchPartyToken missing from service tokens)",
+            "reason": REASON_NO_FIND_MY_TOKEN,
+        }
+
+    return {"session": exportToString(account)}
 
 
 def assertAnisetteIsSupported(serializedAccountData: str) -> str | None:
@@ -547,8 +595,8 @@ headers and no password.
 **So the password is not the problem, and the screen must not suggest it is.** This arrived as
 an `InvalidCredentialsError` reading "Email verification failed", shown verbatim, on a device
 whose local Anisette was working - OpenTagViewer#248. What is left is the account itself, or the
-machine identity the Anisette data presents, and the second is the one thing this app can change:
-the screen offers the remote-server route for it, as it does for :data:`REASON_APPLE_DECLINED`.
+machine identity the Anisette data presents. The screen used to offer a remote server for it, and
+does not now: that sign-in gets no Find My token - see :data:`REASON_NO_FIND_MY_TOKEN`.
 
 **Which `ec` means what is not established.** Apple's text here is generic, and the code was not
 kept until the fork started carrying it, so nothing branches on a value. The detail keeps the
@@ -556,6 +604,26 @@ code, so a report carries it.
 
 **A wrong password is not this.** That is refused at the second step, `complete`, and stays
 :data:`REASON_UNKNOWN` - a different Anisette identity cannot fix a bad credential.
+"""
+
+REASON_NO_FIND_MY_TOKEN = "no_find_my_token"
+"""
+Apple signed the user in but did not issue the Find My token.
+
+**The sign-in worked and the session is still useless.** Since 2026-10-12 Apple issues
+`searchPartyToken` only to a sign-in whose Anisette machine was minted by a Mac or an iPhone
+(malmeloo/FindMy.py#278, #248). A remote Anisette server still completes the sign-in, so the
+app looks signed in - and then every location fetch fails, because `fetch_raw_reports` reads
+that token for every request. Storing the session is the bad write behind OpenTagViewer#311.
+
+**Carries no account, deliberately.** There is nothing further to do with the session from
+here, and handing it to Java is an invitation to store it - the bad write behind issues #43
+and #119.
+
+**Not :data:`REASON_APPLE_DECLINED`, and not :data:`REASON_REFUSED_BEFORE_PASSWORD`.**
+Neither offers the right remedy: Apple did not refuse anything, and the remote server is the
+cause here rather than the route to try - offering it again would send somebody back to the
+thing that just failed.
 """
 
 REASON_UNKNOWN = "unknown"
@@ -866,7 +934,8 @@ def getAccount(
         data = json.loads(serializedAccountData)
         app_identity.respellRefusedOsName(data)
 
-        acc = AppleAccount.from_json(data)
+        # Not stored with the account, so a restore that leaves it out signs in as "FindMy.py".
+        acc = AppleAccount.from_json(data, app_name=app_identity.APP_CLOUDKIT_DEVICE_NAME)
         _preferLocalAnisette(acc, localAnisette)
         account_loop.attach(acc)
 

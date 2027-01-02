@@ -273,11 +273,17 @@ public final class PythonAuthService {
             var module = py.getModule(MODULE_MAIN);
 
             var returned = module.callAttr(
-                    "exportToString",
+                    "sessionToStore",
                     new Kwarg("account", authResponse.getAccountObj())
-            );
+            ).asMap();
 
-            return returned.toString().getBytes(StandardCharsets.UTF_8);
+            // A sign-in Apple completed and that still cannot locate anything (#311).
+            if (returned.containsKey("error")) {
+                throw new PythonAccountLoginException(
+                        returned.get("error").toString(), returned.get("reason").toString());
+            }
+
+            return returned.get("session").toString().getBytes(StandardCharsets.UTF_8);
         }).subscribeOn(Schedulers.computation());
     }
 
