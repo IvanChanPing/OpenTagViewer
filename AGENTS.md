@@ -1199,7 +1199,7 @@ python -m pyright app/src/main/python/main.py
 
 ## Adding user-facing strings
 
-The app ships ten locales. A string missing from one of them silently falls back to English
+The app ships eleven locales. A string missing from one of them silently falls back to English
 for those users — the build succeeds, and it looks fine in whichever language you speak. Use
 the helper rather than editing ten files:
 

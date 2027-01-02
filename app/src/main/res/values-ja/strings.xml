@@ -461,6 +461,7 @@ Appleが要求を拒否しただけなら、少し待ってからもう一度お
     <string name="updates_title">アプリのアップデート</string>
     <string name="updates_subtitle_off">バージョン %1$s · 確認はオフ</string>
     <string name="updates_subtitle_unchecked">バージョン %1$s · 未確認</string>
+    <string name="updates_subtitle_failed">バージョン %1$s · 前回の確認に失敗しました</string>
     <string name="updates_subtitle_current">バージョン %1$s · 最新</string>
     <string name="updates_subtitle_available">バージョン %1$s · %2$s があります</string>
     <string name="updates_checking">GitHub を確認中…</string>
@@ -488,5 +489,5 @@ Appleが要求を拒否しただけなら、少し待ってからもう一度お
     <string name="login_failed_no_find_my_token">Apple へのサインインはできましたが、リモートサーバー経由のサインインではタグの位置情報を読み込めません。代わりにこの端末からサインインしてください。</string>
     <string name="login_sign_in_from_this_phone">この端末からサインイン</string>
     <string name="login_failed_no_find_my_token_local">Apple へのサインインはできましたが、このサインインには「探す」へのアクセスが与えられなかったため、タグの位置情報を読み込めません。ログを添えて報告してください。</string>
-    <string name="updates_subtitle_failed">バージョン %1$s · 前回の確認に失敗しました</string>
+    <string name="lang_pt_br">ポルトガル語 ブラジル (Português)</string>
 </resources>
