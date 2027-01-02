@@ -493,4 +493,5 @@ Si Apple a simplement refusé la requête, il vaut mieux attendre et réessayer.
     <string name="login_continue">Continuer</string>
     <string name="login_back">Retour</string>
     <string name="login_server_connected">Connecté</string>
+    <string name="lang_pt_br">Portugais du Brésil (Português)</string>
 </resources>

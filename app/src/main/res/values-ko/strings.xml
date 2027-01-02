@@ -493,4 +493,5 @@ Apple이 요청을 거부한 것뿐이라면 잠시 기다렸다가 다시 시�
     <string name="login_continue">계속</string>
     <string name="login_back">뒤로</string>
     <string name="login_server_connected">연결됨</string>
+    <string name="lang_pt_br">포르투갈어 브라질 (Português)</string>
 </resources>

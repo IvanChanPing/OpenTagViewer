@@ -528,4 +528,5 @@ If Apple simply refused the request, waiting and trying again is worth doing fir
     <string name="login_continue">Continue</string>
     <string name="login_back">Back</string>
     <string name="login_server_connected">Connected</string>
+    <string name="lang_pt_br">Português (Brasil)</string>
 </resources>

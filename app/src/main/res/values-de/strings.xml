@@ -493,4 +493,5 @@ Wenn Apple die Anfrage lediglich abgelehnt hat, lohnt es sich, zu warten und es 
     <string name="login_continue">Weiter</string>
     <string name="login_back">Zurück</string>
     <string name="login_server_connected">Verbunden</string>
+    <string name="lang_pt_br">Portugiesisch, Brasilien (Português)</string>
 </resources>

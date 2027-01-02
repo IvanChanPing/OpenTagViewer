@@ -5,7 +5,7 @@ description: Add or back-fill user-facing Android strings across all locales in 
 
 # Adding user-facing strings
 
-The app ships ten locales. A string missing from one silently falls back to English — nothing
+The app ships eleven locales. A string missing from one silently falls back to English — nothing
 fails, and it looks correct in whichever language you happen to read. So every UI string has
 to land in every locale in one go.
 
@@ -37,6 +37,7 @@ script cannot do what you need. It is slower and it is what the script exists to
        "de": "Wie erhalte ich die ZIP-Datei?",
        "fr": "Comment obtenir l’archive zip ?",
        "nl": "Hoe kom ik aan de zip?",
+       "pt-rBR": "Como obtenho o zip?",
        "ru": "Как получить zip-архив?",
        "ja": "zip ファイルの入手方法",
        "ko": "zip 파일은 어떻게 받나요?",
