@@ -488,4 +488,5 @@ Appleが要求を拒否しただけなら、少し待ってからもう一度お
     <string name="login_failed_no_find_my_token">Apple へのサインインはできましたが、リモートサーバー経由のサインインではタグの位置情報を読み込めません。代わりにこの端末からサインインしてください。</string>
     <string name="login_sign_in_from_this_phone">この端末からサインイン</string>
     <string name="login_failed_no_find_my_token_local">Apple へのサインインはできましたが、このサインインには「探す」へのアクセスが与えられなかったため、タグの位置情報を読み込めません。ログを添えて報告してください。</string>
+    <string name="lang_pt_br">ポルトガル語 ブラジル (Português)</string>
 </resources>

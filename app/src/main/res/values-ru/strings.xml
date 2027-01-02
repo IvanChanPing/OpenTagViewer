@@ -488,4 +488,5 @@
     <string name="login_failed_no_find_my_token">Apple выполнила вход, но при входе через удалённый сервер местоположения ваших меток нельзя загрузить. Войдите с этого телефона.</string>
     <string name="login_sign_in_from_this_phone">Войти с этого телефона</string>
     <string name="login_failed_no_find_my_token_local">Apple выполнила вход, но не дала ему доступ к «Локатору», поэтому местоположения ваших меток нельзя загрузить. Пожалуйста, сообщите об этом и приложите журнал.</string>
+    <string name="lang_pt_br">Португальский, Бразилия (Português)</string>
 </resources>

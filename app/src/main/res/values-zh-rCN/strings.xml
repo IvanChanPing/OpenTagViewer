@@ -488,4 +488,5 @@
     <string name="login_failed_no_find_my_token">Apple 已让你登录，但通过远程服务器登录无法加载你的标签位置。请改为从这部手机登录。</string>
     <string name="login_sign_in_from_this_phone">从这部手机登录</string>
     <string name="login_failed_no_find_my_token_local">Apple 已让你登录，但没有给这次登录“查找”的访问权限，因此无法加载你的标签位置。请附上日志报告此问题。</string>
+    <string name="lang_pt_br">葡萄牙语 巴西 (Português)</string>
 </resources>
