@@ -14,6 +14,7 @@ import com.google.android.gms.maps.OnMapReadyCallback;
 import com.google.android.gms.maps.SupportMapFragment;
 import com.google.android.gms.maps.model.BitmapDescriptor;
 import com.google.android.gms.maps.model.BitmapDescriptorFactory;
+import com.google.android.gms.maps.model.JointType;
 import com.google.android.gms.maps.model.LatLng;
 import com.google.android.gms.maps.model.LatLngBounds;
 import com.google.android.gms.maps.model.Marker;
@@ -224,6 +225,7 @@ public class GoogleMapProvider implements IMapProvider, OnMapReadyCallback {
                 .addAll(points)
                 .color(polyline.getColor())
                 .width(polyline.getWidth())
+                .jointType(JointType.ROUND)
                 .zIndex(polyline.getZIndex())
                 .geodesic(polyline.isGeodesic())
                 .visible(polyline.isVisible())
