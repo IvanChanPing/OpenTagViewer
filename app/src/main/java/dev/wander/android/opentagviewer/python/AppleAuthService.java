@@ -39,7 +39,12 @@ public interface AppleAuthService {
     /** Hand a received code back to Apple. Fails if it is wrong. */
     Completable submitCode(AuthMethod selectedAuthMethod, String authCode);
 
-    /** The session to store, once signing in has succeeded. */
+    /**
+     * The session to store, once signing in has succeeded.
+     *
+     * <p>Fails with {@link PythonAccountLoginException#REASON_NO_FIND_MY_TOKEN} for a sign-in that
+     * finished and still cannot load a location, which must not be stored.
+     */
     Observable<byte[]> retrieveAuthData(PythonAuthResponse authResponse);
 
     /**

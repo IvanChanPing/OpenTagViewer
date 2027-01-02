@@ -61,6 +61,7 @@ import dev.wander.android.opentagviewer.db.datastore.UserSettingsDataStore;
 import dev.wander.android.opentagviewer.db.repo.UserAuthRepository;
 import dev.wander.android.opentagviewer.db.repo.UserSettingsRepository;
 import dev.wander.android.opentagviewer.db.repo.model.UserSettings;
+import dev.wander.android.opentagviewer.onboarding.OnboardingRecord;
 import dev.wander.android.opentagviewer.python.AppleAuthService;
 import dev.wander.android.opentagviewer.python.AppDependencies;
 import dev.wander.android.opentagviewer.python.PythonAccountLoginException;
@@ -79,6 +80,7 @@ import dev.wander.android.opentagviewer.service.web.GithubRawUtilityFilesService
 import dev.wander.android.opentagviewer.ui.login.Apple2FACodeInputManager;
 import dev.wander.android.opentagviewer.ui.login.StepTransition;
 import dev.wander.android.opentagviewer.ui.login.StepTransition.Direction;
+import dev.wander.android.opentagviewer.ui.maps.MapProviderFactory;
 import dev.wander.android.opentagviewer.ui.settings.AmapApiKeyDialog;
 import dev.wander.android.opentagviewer.ui.settings.AppleWebMapDialog;
 import dev.wander.android.opentagviewer.ui.settings.SharedMainSettingsManager;
@@ -186,16 +188,6 @@ public class AppleLoginActivity extends AppCompatActivity {
      */
     private AnisetteStatus localAnisetteStatus = AnisetteStatus.pending();
 
-    /**
-     * Set when the user, after Apple refused a sign-in, asked to try a remote Anisette server.
-     *
-     * <p>Forces the server field visible on the setup step even though local Anisette is working,
-     * and tells {@link #onClickToLoginAccount} to persist remote mode and rebuild the Anisette
-     * source when they go on - so the next attempt actually goes through the server rather than
-     * the cached local ADI. Cleared once that switch is made.
-     */
-    private boolean forceAnisetteServerField = false;
-
     private TextInputEditText emailOrPhoneInput;
 
     private TextInputEditText passwordInput;
@@ -211,6 +203,28 @@ public class AppleLoginActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
+        userAuthRepo = new UserAuthRepository(
+                UserAuthDataStore.getInstance(getApplicationContext()),
+                new AppCryptographyUtil());
+
+        // Before anything of this screen is built: from the launcher it is never the one shown.
+        if (this.openedFromOutside() && !this.isTaskRoot()) {
+            // Android opens a second one over what is there when the app was first opened from
+            // its installer and then from its icon. Closing it goes back to what was there.
+            this.finish();
+            return;
+        }
+
+        var currentUser = this.userAuthRepo.getUserAuth().blockingFirst();
+        if (currentUser.isPresent() || this.openedFromOutside()) {
+            this.finish();
+            // The map either way. Signed out, it opens the sign-in window over itself.
+            Intent intent = currentUser.isPresent()
+                    ? MapsActivity.afterSignIn(this) : MapsActivity.toSignIn(this);
+            startActivity(intent);
+            return;
+        }
+
         this.model = new ViewModelProvider(this).get(AppleLoginViewModel.class);
 
         this.getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -220,10 +234,6 @@ public class AppleLoginActivity extends AppCompatActivity {
                 Log.d(TAG, "On back pressed was called");
             }
         });
-
-        userAuthRepo = new UserAuthRepository(
-                UserAuthDataStore.getInstance(getApplicationContext()),
-                new AppCryptographyUtil());
 
         var cronet = CronetProvider.getInstance(this.getApplicationContext());
         this.github = new GithubRawUtilityFilesService(
@@ -259,17 +269,12 @@ public class AppleLoginActivity extends AppCompatActivity {
         // and its heading under the status bar, on the very first screen anybody sees. And the
         // keyboard: it covered the Anisette server field while somebody was typing into it.
         WindowPaddingUtil.insetForSystemBarsAndKeyboard(this.binding.getRoot());
+        if (!this.isOverTheMap()) {
+            this.binding.getRoot().setBackgroundResource(R.color.login_backdrop);
+        }
 
         if (this.getSupportActionBar() != null) {
             this.getSupportActionBar().hide();
-        }
-
-        var currentUser = this.userAuthRepo.getUserAuth().blockingFirst();
-        if (currentUser.isPresent()) {
-            this.finish();
-            Intent intent = new Intent(this, MapsActivity.class);
-            startActivity(intent);
-            return;
         }
 
         this.setupProgressBars();
@@ -288,8 +293,8 @@ public class AppleLoginActivity extends AppCompatActivity {
 
         this.findViewById(R.id.login_error_export_logs)
                 .setOnClickListener(v -> this.openTheReportPageForTheLoginFailure());
-        this.findViewById(R.id.login_error_try_remote_anisette)
-                .setOnClickListener(v -> this.onClickTryRemoteAnisette());
+        this.findViewById(R.id.login_error_sign_in_from_this_phone)
+                .setOnClickListener(v -> this.onClickSignInFromThisPhone());
 
         // Supplying CoreADI by hand, offered only in AnisetteStatus.State.NEEDS_COREADI.
         // Not the DMG's mime type: a download arrives as octet-stream, x-apple-diskimage or
@@ -330,7 +335,7 @@ public class AppleLoginActivity extends AppCompatActivity {
             this.termsAccount = null;
             this.termsDocuments = List.of();
             this.showPage(R.id.login_maininfo_container, Direction.BACK);
-            this.setCurrentStepText(R.string.apple_account, Direction.BACK);
+            this.setCurrentStepText(R.string.login_sign_in_title, Direction.BACK);
         });
 
         this.explainWhySignedOutIfSent();
@@ -363,6 +368,10 @@ public class AppleLoginActivity extends AppCompatActivity {
         // Consumed, so that rotating the device - or coming back to this screen later - does
         // not re-announce something the user has already read and acted on.
         this.getIntent().removeExtra(EXTRA_SESSION_EXPIRED);
+        // They have been through the welcome step, even if that was before OnboardingRecord
+        // existed. Kept as the page rather than read from the extra, which is gone by the time
+        // handleAuth decides.
+        this.getUiState().setCurrentPage(PAGE.LOGIN);
 
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.session_expired_title)
@@ -376,6 +385,20 @@ public class AppleLoginActivity extends AppCompatActivity {
         super.onResume();
 
         this.sharedMainSettingsManager.handleOnResume();
+    }
+
+    /** Whether the map is on screen behind this. See {@link SignInWindowActivity}. */
+    protected boolean isOverTheMap() {
+        return false;
+    }
+
+    /**
+     * From the icon, or from "Open" in an installer. Nothing inside the app asks for this screen
+     * with an action. A test does, but in a task it has cleared, and it means this very screen.
+     */
+    private boolean openedFromOutside() {
+        return Intent.ACTION_MAIN.equals(this.getIntent().getAction())
+                && (this.getIntent().getFlags() & Intent.FLAG_ACTIVITY_CLEAR_TASK) == 0;
     }
 
     private void testAndSaveAnisetteUrl(final String newUrl) {
@@ -443,6 +466,9 @@ public class AppleLoginActivity extends AppCompatActivity {
             StepTransition.swap(page, null, Direction.NONE);
         }
 
+        this.findViewById(R.id.iconButton2).setVisibility(
+                pageId == R.id.login_maininfo_container ? VISIBLE : GONE);
+
         StepTransition.swap(
                 outgoing,
                 pageId == View.NO_ID ? null : this.findViewById(pageId),
@@ -466,6 +492,15 @@ public class AppleLoginActivity extends AppCompatActivity {
      */
     private void setCurrentStepText(final int stringResId, final Direction direction) {
         TextView textView = this.findViewById(R.id.login_current_input_indicator);
+
+        final TextView subtitle = this.findViewById(R.id.login_step_subtitle);
+        if (stringResId == R.string.welcome) {
+            subtitle.setText(R.string.login_setup_subtitle);
+        } else if (stringResId == R.string.login_sign_in_title) {
+            subtitle.setText(R.string.login_sign_in_subtitle);
+        }
+        subtitle.setVisibility(stringResId == R.string.welcome
+                || stringResId == R.string.login_sign_in_title ? VISIBLE : GONE);
 
         final String next = this.getString(stringResId);
         if (next.contentEquals(textView.getText())) {
@@ -513,9 +548,15 @@ public class AppleLoginActivity extends AppCompatActivity {
             .subscribe(status -> {
                 this.hideLoading();
 
+                // A new install starts at the language and the map. Only with local Anisette:
+                // with a server, that step is the one for a server that does not answer.
+                final boolean welcomeFirst = !state.hasSpecifiedCurrentPage()
+                        && this.localAnisetteStatus.state() == AnisetteStatus.State.READY
+                        && !new OnboardingRecord(this).done();
+
                 // Nothing here is navigation - it is the screen being drawn, or restored after
                 // a rotation. Animating it would replay steps the user did not just take.
-                if (status == SETUP_STATUS.OK && (!state.hasSpecifiedCurrentPage() || state.getCurrentPage() == PAGE.LOGIN)) {
+                if (status == SETUP_STATUS.OK && !welcomeFirst && (!state.hasSpecifiedCurrentPage() || state.getCurrentPage() == PAGE.LOGIN)) {
                     this.binding.setAllowServerConfNext(true);
                     this.sharedMainSettingsManager.showAnisetteTestStatus(OK);
                     this.sharedMainSettingsManager.setAnisetteTextFieldError(null);
@@ -536,10 +577,7 @@ public class AppleLoginActivity extends AppCompatActivity {
 
         // When Anisette comes from this device the server field is not even on screen, so
         // there is nothing to validate and nothing that could stop somebody getting past here.
-        // The exception is a user who asked for the server after Apple refused them: local is
-        // READY, but they are here to leave it, so they take the server path below instead.
-        if (this.localAnisetteStatus.state() == AnisetteStatus.State.READY
-                && !this.forceAnisetteServerField) {
+        if (this.localAnisetteStatus.state() == AnisetteStatus.State.READY) {
             this.getUiState().setCurrentPage(PAGE.LOGIN);
             this.showAccountLoginAuthOptions(Direction.FORWARD);
             return;
@@ -557,15 +595,6 @@ public class AppleLoginActivity extends AppCompatActivity {
         }
 
         this.testAndSaveAnisetteUrl(currentInput, () -> {
-            // A device forced here had working local Anisette, so unless the mode is switched the
-            // sign-in would go straight back to it - the cached ADI wins. Persisting remote and
-            // rebuilding the source is what makes the next attempt actually use the server.
-            if (this.forceAnisetteServerField) {
-                this.getUserSettings().setAnisetteMode(UserSettings.ANISETTE_REMOTE);
-                this.saveSettings();
-                this.localAnisette = AppDependencies.anisette(this, this.getUserSettings(), false);
-                this.forceAnisetteServerField = false;
-            }
             this.getUiState().setCurrentPage(PAGE.LOGIN);
             this.showAccountLoginAuthOptions(Direction.FORWARD);
         });
@@ -766,33 +795,45 @@ public class AppleLoginActivity extends AppCompatActivity {
         ((TextView) this.findViewById(R.id.login_error_message_text))
                 .setText(this.describeLoginFailure(error));
 
-        // Offer the server route only when Apple itself refused the sign-in - a 429 or 503, or
-        // a refusal before the password was used (#248) - and not for a wrong password or a dead
-        // network, where a different Anisette identity changes nothing. Those are the failures
-        // where local Anisette worked and Apple still said no, so switching the machine identity
-        // a server presents is the thing left to try.
-        final String reason = error instanceof PythonAccountLoginException
-                ? ((PythonAccountLoginException) error).getReason()
-                : PythonAccountLoginException.REASON_UNKNOWN;
-        final boolean appleRefused = PythonAccountLoginException.REASON_APPLE_DECLINED.equals(reason)
-                || PythonAccountLoginException.REASON_REFUSED_BEFORE_PASSWORD.equals(reason);
-        this.findViewById(R.id.login_error_try_remote_anisette).setVisibility(
-                appleRefused ? VISIBLE : GONE);
+        // Never a remote server, even when Apple refused this phone's sign-in: Apple gives a
+        // server's sign-in no Find My token, so it finishes and then loads no locations (#311).
+        this.findViewById(R.id.login_error_sign_in_from_this_phone).setVisibility(
+                hasNoFindMyToken(error) && this.wentThroughAServer() ? VISIBLE : GONE);
+    }
+
+    private static boolean hasNoFindMyToken(final Throwable error) {
+        return error instanceof PythonAccountLoginException
+                && PythonAccountLoginException.REASON_NO_FIND_MY_TOKEN.equals(
+                        ((PythonAccountLoginException) error).getReason());
+    }
+
+    /** Whether the last sign-in used a remote Anisette server, as Python recorded it. */
+    private boolean wentThroughAServer() {
+        return this.localAnisette != null && !this.localAnisette.wasSessionEstablishedLocally();
+    }
+
+    /** {@link #showLoginFailure}, for a sign-in that had already moved past the account form. */
+    private void returnToTheAccountFormWith(final Throwable error) {
+        this.stopWaitingForApple();
+        this.twoFactorEntryManager.clear();
+        this.getUiState().setAuthResponse(null);
+        this.getUiState().setCurrentPage(PAGE.LOGIN);
+        this.setCurrentStepText(R.string.login_sign_in_title, Direction.BACK);
+        this.showLoginFailure(error);
     }
 
     /**
-     * Take a refused sign-in to the server-configuration step, with the server field forced on.
+     * Leave the remote server for this phone, and hand the account form back.
      *
-     * <p>The field hides itself when local Anisette works, which is the state this device is in -
-     * so {@link #forceAnisetteServerField} is what brings it back, and {@link #onClickToLoginAccount}
-     * reads the same flag to persist remote mode when the user proceeds. There is no Settings to
-     * send them to instead: it is behind the sign-in this cannot complete.
+     * <p>The only way to do it from here: the setting is behind the sign-in this cannot finish.
+     * Without it, somebody with a server stored from an earlier version is locked out.
      */
-    private void onClickTryRemoteAnisette() {
-        Log.d(TAG, "Login was refused by Apple; offering the remote Anisette server route");
-        this.forceAnisetteServerField = true;
+    private void onClickSignInFromThisPhone() {
+        Log.i(TAG, "Leaving the remote Anisette server to sign in from this phone");
+        this.getUserSettings().setAnisetteMode(UserSettings.ANISETTE_LOCAL);
+        this.saveSettings();
         this.findViewById(R.id.login_error_container).setVisibility(GONE);
-        this.showInitialWelcomeConfOptions(SETUP_STATUS.NO_SERVER_CONFIGURED, Direction.BACK);
+        this.checkAnisetteAgain();
     }
 
     /**
@@ -866,6 +907,14 @@ public class AppleLoginActivity extends AppCompatActivity {
         // rather than asserting a cause that has not been established.
         if (PythonAccountLoginException.REASON_TERMS.equals(reason)) {
             return this.getString(R.string.login_failed_terms);
+        }
+
+        // Apple signed the user in but issued no Find My token (#311), so every location fetch
+        // would fail. A server is the known cause; without one the cause is not known.
+        if (PythonAccountLoginException.REASON_NO_FIND_MY_TOKEN.equals(reason)) {
+            return this.getString(this.wentThroughAServer()
+                    ? R.string.login_failed_no_find_my_token
+                    : R.string.login_failed_no_find_my_token_local);
         }
 
         final String detail = error.getLocalizedMessage();
@@ -1004,14 +1053,9 @@ public class AppleLoginActivity extends AppCompatActivity {
                 this.findViewById(android.R.id.content),
                 this.localAnisetteStatus,
                 userSettings.hasChosenAnisetteMode()
-                        && !userSettings.usesLocalAnisette(false),
-                this.forceAnisetteServerField);
+                        && !userSettings.usesLocalAnisette(false));
 
-        // Skipped when forced here by a refused sign-in: local Anisette is READY, but the user is
-        // on this step precisely to switch away from it, so the server they choose has to be
-        // tested and the Next button gated on it exactly as it is for a device that has no choice.
-        if (this.localAnisetteStatus.state() == AnisetteStatus.State.READY
-                && !this.forceAnisetteServerField) {
+        if (this.localAnisetteStatus.state() == AnisetteStatus.State.READY) {
             // Nothing is going to ask a server for anything, so testing one would be a network
             // request whose only possible effect is to block the button below it.
             this.setCurrentStepText(R.string.welcome, direction);
@@ -1038,7 +1082,7 @@ public class AppleLoginActivity extends AppCompatActivity {
     private void showAccountLoginAuthOptions(Direction direction) {
         this.showPage(R.id.login_maininfo_container, direction);
 
-        this.setCurrentStepText(R.string.apple_account, direction);
+        this.setCurrentStepText(R.string.login_sign_in_title, direction);
 
         TextInputEditText emailOrPhoneInput = this.findViewById(R.id.email_or_phone_input_field);
         TextInputEditText passwordInput = this.findViewById(R.id.password_input_field);
@@ -1299,6 +1343,13 @@ public class AppleLoginActivity extends AppCompatActivity {
                 }, error -> {
 
                     Log.e(TAG, "Error during auth data retrieval and storage after 2FA success", error);
+
+                    // Another code cannot fix this one, so not back to the code box.
+                    if (hasNoFindMyToken(error)) {
+                        this.returnToTheAccountFormWith(error);
+                        return;
+                    }
+
                     this.hideLoading();
                     this.showPage(R.id.login_2fa_container, Direction.BACK);
                     this.twoFactorEntryManager.clear();
@@ -1344,15 +1395,15 @@ public class AppleLoginActivity extends AppCompatActivity {
 
     private void handleIsAlreadyLoggedIn() {
         var async = this.authService.retrieveAuthData(this.getUiState().getAuthResponse())
-            .observeOn(AndroidSchedulers.mainThread())
             .flatMapCompletable(userAuthRepo::storeUserAuth)
+            .observeOn(AndroidSchedulers.mainThread())
             .subscribe(() -> {
                 Log.i(TAG, "Retrieved login info without 2FA (already logged in!) and stored it successfully!");
                 //Toast.makeText(this, "Successfully logged in (no 2FA)", LENGTH_LONG).show();
                 this.sendToMapActivity();
             }, error -> {
                 Log.e(TAG, "Error during auth data retrieval and storage (when already logged in)", error);
-                // USER should retry. UI should actually allow him to do that.
+                this.returnToTheAccountFormWith(error);
             });
     }
 
@@ -1471,8 +1522,9 @@ public class AppleLoginActivity extends AppCompatActivity {
                     return;
                 }
                 this.getUserSettings().setAmapApiKey(enteredKey);
+                OpenAirTagApplication.applyAMapKey(enteredKey);
                 this.getUserSettings().setMapProvider(newProvider);
-                this.saveSettings();
+                this.saveSettings(MapsActivity::showChosenProvider);
                 Log.i(TAG, "Updating app settings map provider to " + newProvider);
             });
             return;
@@ -1488,15 +1540,23 @@ public class AppleLoginActivity extends AppCompatActivity {
     }
 
     private void storeMapProvider(final String newProvider) {
+        MapProviderFactory.tryAgain(this, newProvider);
         this.getUserSettings().setMapProvider(newProvider);
-        this.saveSettings();
+        this.saveSettings(MapsActivity::showChosenProvider);
         Log.i(TAG, "Updating app settings map provider to " + newProvider);
     }
 
     private void saveSettings()  {
+        this.saveSettings(() -> { });
+    }
+
+    private void saveSettings(final Runnable whenStored) {
         var asyncOp = this.userSettingsRepo.storeUserSettings(this.getUserSettings())
                 .subscribe(
-                        () -> Log.d(TAG, "Successfully stored change to settings!"),
+                        () -> {
+                            Log.d(TAG, "Successfully stored change to settings!");
+                            whenStored.run();
+                        },
                         error -> Log.e(TAG, "Error occurred", error.getCause()));
     }
 
@@ -1510,12 +1570,13 @@ public class AppleLoginActivity extends AppCompatActivity {
         this.recordHowThisSessionWasEstablished();
 
         this.model.resetUiState();
-        this.finish();
         // The first sign-in on this install goes through the onboarding steps, which open the
         // map when they are done. Only here: opening the app signed in skips this screen.
-        Intent intent = new Intent(this, OnboardingActivity.isDue(this)
-                ? OnboardingActivity.class : MapsActivity.class);
+        Intent intent = OnboardingActivity.isDue(this)
+                ? OnboardingActivity.after(this, this.isOverTheMap()) : MapsActivity.afterSignIn(this);
         startActivity(intent);
+        // Last, so that the map underneath is not the one in front for a moment in between.
+        this.finish();
     }
 
     /**

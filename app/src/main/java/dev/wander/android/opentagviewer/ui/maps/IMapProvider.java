@@ -25,6 +25,14 @@ public interface IMapProvider {
      * 设置地图样式
      */
     void setMapStyle(MapStyle mapStyle);
+
+    /**
+     * Whether this provider has a dark map to show. One that stays light in dark mode says no, so
+     * that a line is not drawn in the colour for a dark map on top of a light one.
+     */
+    default boolean hasDarkMap() {
+        return true;
+    }
     
     /**
      * 添加标记点

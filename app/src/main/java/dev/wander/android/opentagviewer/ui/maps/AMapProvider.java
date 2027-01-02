@@ -301,7 +301,8 @@ public class AMapProvider implements IMapProvider {
             
             // 设置颜色和宽度
             Method colorMethod = polylineOptionsClass.getMethod("color", int.class);
-            colorMethod.invoke(polylineOptions, polyline.getColor());
+            int alpha = (int) (polyline.getAlpha() * 255);
+            colorMethod.invoke(polylineOptions, (alpha << 24) | (polyline.getColor() & 0x00FFFFFF));
             
             Method widthMethod = polylineOptionsClass.getMethod("width", float.class);
             widthMethod.invoke(polylineOptions, polyline.getWidth());

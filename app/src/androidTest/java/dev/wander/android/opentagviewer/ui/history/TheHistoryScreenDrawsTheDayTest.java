@@ -57,6 +57,9 @@ import dev.wander.android.opentagviewer.db.room.entity.DailyHistoryFetchRecord;
 import dev.wander.android.opentagviewer.db.room.entity.Import;
 import dev.wander.android.opentagviewer.db.room.entity.LocationReport;
 import dev.wander.android.opentagviewer.db.room.entity.OwnedBeacon;
+import dev.wander.android.opentagviewer.db.datastore.UserSettingsDataStore;
+import dev.wander.android.opentagviewer.db.repo.UserSettingsRepository;
+import dev.wander.android.opentagviewer.db.repo.model.UserSettings;
 import dev.wander.android.opentagviewer.python.AppDependencies;
 import dev.wander.android.opentagviewer.python.PythonAppleAccount;
 import dev.wander.android.opentagviewer.python.PythonAppleService;
@@ -226,27 +229,67 @@ public class TheHistoryScreenDrawsTheDayTest {
     }
 
     /**
-     * <b>Two lines, not one: the route and the outline under it.</b>
+     * <b>One thin line that the map shows through.</b>
      *
-     * <p>The outline is what makes the route readable against a busy map. It is drawn first and
-     * wider, so losing it is invisible in code review and obvious only on a dark satellite tile
-     * - which is to say, not on anything CI looks at.
+     * <p>It joins the places in order and is not the way that was taken, so it must not cover the
+     * streets and names under it.
      */
     @Test
-    public void thelineIsDrawnOverAnOutlineSoItStaysReadable() {
+    public void thelineIsThinAndLetsTheMapShowThrough() {
         this.givenReportsOn(0, A_WALK);
         this.openTheHistory();
 
-        Eventually.check(() -> assertEquals("the route should be an outline and a line over it",
-                2, this.map.polylines().size()));
+        Eventually.check(() -> assertEquals("the day should be one line",
+                1, this.map.polylines().size()));
 
-        final MapPolyline outline = this.map.polylines().get(0);
-        final MapPolyline route = this.map.polylines().get(1);
+        final MapPolyline line = this.map.polylines().get(0);
+        assertTrue("the line covers the streets", line.getWidth() <= 6f);
+        assertTrue("the map does not show through", line.getAlpha() < 1f);
+    }
 
-        assertTrue("the outline must be the wider of the two, or it is not an outline",
-                outline.getWidth() > route.getWidth());
-        assertEquals("both should trace the same points",
-                outline.getPoints().size(), route.getPoints().size());
+    /** The line has to stand out from the map it is on, which is not always the app's theme. */
+    @Test
+    public void thelineIsLighterOnADarkMap() {
+        this.givenTheDarkTheme(true);
+        this.givenReportsOn(0, A_WALK);
+        this.openTheHistory();
+
+        this.theLineIs(R.color.maps_line_primary_on_dark);
+    }
+
+    @Test
+    public void thelineIsDarkerOnALightMap() {
+        this.givenTheDarkTheme(false);
+        this.givenReportsOn(0, A_WALK);
+        this.openTheHistory();
+
+        this.theLineIs(R.color.maps_line_primary);
+    }
+
+    /** OpenStreetMap has no dark map, so a light line on it would be the one hard to see. */
+    @Test
+    public void thelineStaysDarkerWhenTheMapHasNoDarkVersion() {
+        this.map.haveOnlyALightMap();
+        this.givenTheDarkTheme(true);
+        this.givenReportsOn(0, A_WALK);
+        this.openTheHistory();
+
+        this.theLineIs(R.color.maps_line_primary);
+    }
+
+    private void givenTheDarkTheme(final boolean dark) {
+        final UserSettingsRepository repo = new UserSettingsRepository(
+                UserSettingsDataStore.getInstance(getInstrumentation().getTargetContext()));
+        final UserSettings settings = repo.getUserSettings();
+        settings.setUseDarkTheme(dark);
+        repo.storeUserSettings(settings).blockingAwait();
+    }
+
+    private void theLineIs(final int color) {
+        Eventually.check(() -> assertEquals("the day should be one line",
+                1, this.map.polylines().size()));
+        assertEquals(getInstrumentation().getTargetContext().getColor(color),
+                this.map.polylines().get(0).getColor());
     }
 
     /**

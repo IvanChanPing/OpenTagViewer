@@ -144,23 +144,6 @@ public class LoginAnisetteFallbackLayoutTest {
     }
 
     /**
-     * Forced on even though local Anisette works, and without blaming the device.
-     *
-     * <p>The case a refused sign-in reaches: local produced fine, Apple still said no, and the
-     * user asked to try a server. READY hides the field, so this is the only thing that brings it
-     * back - and it must not say the device failed, because it did not.
-     */
-    @Test
-    public void aRefusedSignInCanForceTheFieldOnAReadyDevice() {
-        apply(AnisetteStatus.of(FakeAnisetteSource.ready()), false, true);
-
-        assertEquals("the user asked for the server after Apple refused them",
-                View.VISIBLE, view(R.id.anisetteRemoteSection).getVisibility());
-        assertEquals("the device did not fail, so there is nothing to explain",
-                View.GONE, view(R.id.anisetteLoginFallbackReason).getVisibility());
-    }
-
-    /**
      * <b>A phone Apple's library crashes on (#232) says so, and asks for a report.</b> The general
      * sentence says the device "could not set up sign-in", which reads as worth retrying; nothing
      * the user does changes this, and which phone it is is what would help.
@@ -270,14 +253,9 @@ public class LoginAnisetteFallbackLayoutTest {
     }
 
     private void apply(final AnisetteStatus status, final boolean remoteWasChosen) {
-        apply(status, remoteWasChosen, false);
-    }
-
-    private void apply(final AnisetteStatus status, final boolean remoteWasChosen,
-                       final boolean forceShow) {
         getInstrumentation().runOnMainSync(() ->
                 SharedMainSettingsManager.applyLoginAnisetteFallback(
-                        this.screen, status, remoteWasChosen, forceShow));
+                        this.screen, status, remoteWasChosen));
     }
 
     private View view(final int id) {

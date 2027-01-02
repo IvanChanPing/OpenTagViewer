@@ -96,8 +96,8 @@ android {
         applicationId = "dev.wander.android.opentagviewer"
         minSdk = 24
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.2.0"
+        versionCode = 8
+        versionName = "1.2.1"
 
         // Null unless a build type sets it - see the debug block. A release is built from a tag
         // and its versionName is exactly right, so there is nothing a commit would add; the
@@ -462,7 +462,7 @@ chaquopy {
             // wheel for desktop platforms and a pure-Python `py3-none-any` one as well.
             // There is no Android wheel, so pip falls back to the pure-Python build - which
             // is correct but markedly slower. The messages here are small enough not to care.
-            install("git+https://github.com/parawanderer/FindMy.py@37d5ca0b4ab0143e53ca158d61cf6d5e18bd6ba8")
+            install("git+https://github.com/parawanderer/FindMy.py@f7d628bc4dea652ec661faff7576d21ff6dadf81")
 
             install("NSKeyedUnArchiver==1.5")
 
@@ -471,6 +471,13 @@ chaquopy {
             // writes bundles of its own. Pinned to the exporter's version in python/pyproject.toml
             // so one repository ships one PyYAML, for the same reason it ships one FindMy.py.
             install("PyYAML==6.0.2")
+
+            // The CA list Python verifies every request to Apple against, in place of the copy
+            // Chaquopy bundles - see trust_store.py and AGENTS.md rule 25. Chaquopy's is frozen at
+            // the Chaquopy version, and 16.1.0's still trusts the roots behind the eMudhra key
+            // compromise (GHSA-6q48-6c7w-9gw2 / CVE-2026-144304). Pinned in four places, as rule 14
+            // requires, and moved forward whenever a CA incident lands.
+            install("certifi==2026.11.20")
         }
     }
     productFlavors {}
@@ -578,6 +585,15 @@ dependencies {
     // OpenStreetMap via osmdroid: no API key, direct dependency (unlike AMap, which is loaded
     // reflectively for licensing reasons this library has none of).
     implementation(libs.osmdroid.android)
+    // MapLibre draws the styles in assets/maplibre. No API key either. The OpenGL package, because
+    // the plain one needs Vulkan and not every phone this app supports has it.
+    implementation(libs.maplibre.android)
+    constraints {
+        implementation(libs.kotlinx.coroutines.core) {
+            version { strictly(libs.versions.coroutinesVersion.get()) }
+            because("Room 2.6.1's compiler cannot read the metadata of a newer one")
+        }
+    }
     implementation(libs.zip4j)
     implementation(libs.commons.csv)
 

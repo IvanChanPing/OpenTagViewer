@@ -319,6 +319,38 @@ public class EmulatedMacAnisetteTest {
     }
 
     /**
+     * <b>Issue #347.</b> The Mac is shared by the whole process, so a sign-in that failed on it
+     * left it open, and it answered for the server chosen next.
+     */
+    @Test
+    public void aServerChosenWhileTheMacIsOpenIsUsed() {
+        final EmulatedMacAnisette.Shared shared = new EmulatedMacAnisette.Shared();
+        assertTrue(in(shared, EmulatedMacAnisette.Purpose.SIGN_IN, local()).ensureReady());
+
+        final EmulatedMacAnisette afterChoosing = in(shared, EmulatedMacAnisette.Purpose.SIGN_IN,
+                UserSettings.builder().anisetteMode(UserSettings.ANISETTE_REMOTE).build());
+
+        assertFalse(afterChoosing.ensureReady());
+        assertEquals("a remote Anisette server is selected in Settings",
+                afterChoosing.unavailableReason());
+        assertEquals("", afterChoosing.otp());
+
+        assertTrue("and choosing this phone again gets the same Mac back",
+                in(shared, EmulatedMacAnisette.Purpose.SIGN_IN, local()).ensureReady());
+        assertEquals(1, this.provisioned.size());
+    }
+
+    /** The same early answer would have moved a server's session onto the Mac (rule 21). */
+    @Test
+    public void aServersSessionIsNotRestoredOntoAnOpenMac() {
+        final EmulatedMacAnisette.Shared shared = new EmulatedMacAnisette.Shared();
+        assertTrue(in(shared, EmulatedMacAnisette.Purpose.SIGN_IN, local()).ensureReady());
+        this.provenanceFile.provenance().recordEmulatedMacSession(false);
+
+        assertFalse(in(shared, EmulatedMacAnisette.Purpose.RESTORE, local()).ensureReady());
+    }
+
+    /**
      * A CoreADI that never arrived is marked as such, which is what makes the sign-in screen
      * offer the file instead of a server that would fail every fetch.
      */

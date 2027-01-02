@@ -26,13 +26,12 @@ import dev.wander.android.opentagviewer.R;
 import dev.wander.android.opentagviewer.ui.maps.AppleWebMapProvider;
 
 /**
- * The maps to choose from, for both places that offer them: a dropdown on the sign-in page and a
- * dialog in Settings. One this phone cannot show is greyed out, with the reason under its name. Only
- * the name is: the reason has to stay readable.
+ * The maps to choose from in Settings. One this phone cannot show is greyed out, with the reason
+ * under its name. Only the name is: the reason has to stay readable. The sign-in page's menu does
+ * the same in {@link dev.wander.android.opentagviewer.ui.login.MenuRowAdapter}.
  */
-@SuppressLint("PrivateResource") // The rows those two would use by themselves.
+@SuppressLint("PrivateResource") // The row the dialog would use by itself.
 public final class MapProviderAdapter extends ArrayAdapter<String> {
-    public static final int DROPDOWN_ROW = com.google.android.material.R.layout.m3_auto_complete_simple_item;
     public static final int DIALOG_ROW =
             com.google.android.material.R.layout.mtrl_alert_select_dialog_singlechoice;
 
@@ -55,7 +54,7 @@ public final class MapProviderAdapter extends ArrayAdapter<String> {
     }
 
     /** What each map this phone cannot show needs, by the name it has in the list. */
-    private static Map<String, String> missingOnThisPhone(final Context context) {
+    static Map<String, String> missingOnThisPhone(final Context context) {
         return AppleWebMapProvider.isAvailable(context)
                 ? Map.of()
                 : Map.of(context.getString(R.string.map_provider_apple_web),

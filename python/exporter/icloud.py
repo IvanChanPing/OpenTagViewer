@@ -310,7 +310,8 @@ def make_account(
 
     if stored is None:
         return AsyncAppleAccount(
-            provider, device_name=identity.device_name, timeout=LOGIN_TIMEOUT_SECONDS)
+            provider, device_name=identity.device_name, app_name=identity.device_name,
+            timeout=LOGIN_TIMEOUT_SECONDS)
 
     # Only the ids are restored. The rest of the shape has to be there because the library reads
     # it, and every field of it is empty on purpose - this is a logged-out account that happens to
@@ -329,6 +330,7 @@ def make_account(
         provider,
         state_info=state,
         device_name=identity.device_name,
+        app_name=identity.device_name,
         timeout=LOGIN_TIMEOUT_SECONDS,
     )
 
@@ -362,7 +364,7 @@ def _emulated_mac_account(
         }
         return AsyncAppleAccount(
             provider, state_info=state, device_name=identity.device_name,
-            timeout=LOGIN_TIMEOUT_SECONDS)
+            app_name=identity.device_name, timeout=LOGIN_TIMEOUT_SECONDS)
 
     if stored is not None:
         # Unavoidable once: the stored ids are the Android ADI machine Apple stopped serving.
@@ -372,7 +374,7 @@ def _emulated_mac_account(
 
     return AsyncAppleAccount(
         provider, uid=provider.uid, devid=provider.devid, device_name=identity.device_name,
-        timeout=LOGIN_TIMEOUT_SECONDS)
+        app_name=identity.device_name, timeout=LOGIN_TIMEOUT_SECONDS)
 
 
 def _make_provider(

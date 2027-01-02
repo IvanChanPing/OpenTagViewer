@@ -49,6 +49,8 @@ public final class UpdateSettingsRow {
                         settings.latestVersion());
             case UP_TO_DATE:
                 return context.getString(R.string.updates_subtitle_current, version);
+            case CHECK_FAILED:
+                return context.getString(R.string.updates_subtitle_failed, version);
             case NOT_CHECKED:
                 return context.getString(R.string.updates_subtitle_unchecked, version);
             case OFF:
@@ -93,7 +95,14 @@ public final class UpdateSettingsRow {
         this.showSubtitle.accept(this.context.getString(R.string.updates_checking));
         this.inFlight.add(UpdateOffer.checkNow(this.settings)
                 .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(found -> this.refresh(), error -> {
+                .subscribe(found -> {
+                    if (!found.isPresent()) {
+                        Log.w(TAG, "GitHub answered, but with no app release in it");
+                        Toast.makeText(this.context, R.string.updates_check_failed,
+                                Toast.LENGTH_LONG).show();
+                    }
+                    this.refresh();
+                }, error -> {
                     Log.i(TAG, "Checking for an update failed", error);
                     Toast.makeText(this.context, R.string.updates_check_failed,
                             Toast.LENGTH_LONG).show();
