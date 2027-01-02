@@ -10,6 +10,8 @@
     <color name="white">#FFFFFFFF</color>
     <color name="greyish">#B4B4B4</color>
     <color name="maps_line_primary">#0055f9</color>
+    <!-- The same line on a dark map, where the blue above is hard to see (1.9:1). -->
+    <color name="maps_line_primary_on_dark">#8ab4f8</color>
 
     <color name="md_theme_primary">#006971</color>
     <color name="md_theme_onPrimary">#FFFFFF</color>

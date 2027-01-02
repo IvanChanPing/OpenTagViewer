@@ -57,6 +57,9 @@ import dev.wander.android.opentagviewer.db.room.entity.DailyHistoryFetchRecord;
 import dev.wander.android.opentagviewer.db.room.entity.Import;
 import dev.wander.android.opentagviewer.db.room.entity.LocationReport;
 import dev.wander.android.opentagviewer.db.room.entity.OwnedBeacon;
+import dev.wander.android.opentagviewer.db.datastore.UserSettingsDataStore;
+import dev.wander.android.opentagviewer.db.repo.UserSettingsRepository;
+import dev.wander.android.opentagviewer.db.repo.model.UserSettings;
 import dev.wander.android.opentagviewer.python.AppDependencies;
 import dev.wander.android.opentagviewer.python.PythonAppleAccount;
 import dev.wander.android.opentagviewer.python.PythonAppleService;
@@ -242,6 +245,51 @@ public class TheHistoryScreenDrawsTheDayTest {
         final MapPolyline line = this.map.polylines().get(0);
         assertTrue("the line covers the streets", line.getWidth() <= 6f);
         assertTrue("the map does not show through", line.getAlpha() < 1f);
+    }
+
+    /** The line has to stand out from the map it is on, which is not always the app's theme. */
+    @Test
+    public void thelineIsLighterOnADarkMap() {
+        this.givenTheDarkTheme(true);
+        this.givenReportsOn(0, A_WALK);
+        this.openTheHistory();
+
+        this.theLineIs(R.color.maps_line_primary_on_dark);
+    }
+
+    @Test
+    public void thelineIsDarkerOnALightMap() {
+        this.givenTheDarkTheme(false);
+        this.givenReportsOn(0, A_WALK);
+        this.openTheHistory();
+
+        this.theLineIs(R.color.maps_line_primary);
+    }
+
+    /** OpenStreetMap has no dark map, so a light line on it would be the one hard to see. */
+    @Test
+    public void thelineStaysDarkerWhenTheMapHasNoDarkVersion() {
+        this.map.haveOnlyALightMap();
+        this.givenTheDarkTheme(true);
+        this.givenReportsOn(0, A_WALK);
+        this.openTheHistory();
+
+        this.theLineIs(R.color.maps_line_primary);
+    }
+
+    private void givenTheDarkTheme(final boolean dark) {
+        final UserSettingsRepository repo = new UserSettingsRepository(
+                UserSettingsDataStore.getInstance(getInstrumentation().getTargetContext()));
+        final UserSettings settings = repo.getUserSettings();
+        settings.setUseDarkTheme(dark);
+        repo.storeUserSettings(settings).blockingAwait();
+    }
+
+    private void theLineIs(final int color) {
+        Eventually.check(() -> assertEquals("the day should be one line",
+                1, this.map.polylines().size()));
+        assertEquals(getInstrumentation().getTargetContext().getColor(color),
+                this.map.polylines().get(0).getColor());
     }
 
     /**

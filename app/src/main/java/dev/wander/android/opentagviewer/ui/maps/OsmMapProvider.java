@@ -150,6 +150,12 @@ public class OsmMapProvider implements IMapProvider {
         this.mapView.invalidate();
     }
 
+    /** Always the light tiles - see the class doc. */
+    @Override
+    public boolean hasDarkMap() {
+        return false;
+    }
+
     @Override
     public String addMarker(MapMarker marker) {
         if (this.mapView == null) {

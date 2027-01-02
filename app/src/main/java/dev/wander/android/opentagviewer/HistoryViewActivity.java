@@ -9,6 +9,7 @@ import static com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_
 
 import android.annotation.SuppressLint;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.util.Log;
@@ -274,6 +275,20 @@ public class HistoryViewActivity extends AppCompatActivity implements IMapProvid
         return this.userSettings.getUseDarkTheme()
                 ? IMapProvider.MapStyle.DARK
                 : IMapProvider.MapStyle.LIGHT;
+    }
+
+    /** Of the map, not the app: OpenStreetMap stays light in dark mode. */
+    private boolean mapIsDark() {
+        if (!this.mapProvider.hasDarkMap()) {
+            return false;
+        }
+        final IMapProvider.MapStyle style = this.getPreferredMapStyle();
+        if (style != IMapProvider.MapStyle.FOLLOW_SYSTEM) {
+            return style == IMapProvider.MapStyle.DARK;
+        }
+        final int night = this.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
+        return night == Configuration.UI_MODE_NIGHT_YES;
     }
 
     private void fetchAndUpdateDataForCurrentDay() {
@@ -716,7 +731,8 @@ public class HistoryViewActivity extends AppCompatActivity implements IMapProvid
             MapPolyline primaryLine = MapPolyline.builder()
                     .points(coords)
                     .id("history_line_primary")
-                    .color(this.getColor(R.color.maps_line_primary))
+                    .color(this.getColor(this.mapIsDark()
+                            ? R.color.maps_line_primary_on_dark : R.color.maps_line_primary))
                     .width(LINE_WIDTH)
                     .alpha(LINE_ALPHA)
                     .build();
