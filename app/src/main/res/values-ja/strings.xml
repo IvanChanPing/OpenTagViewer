@@ -497,4 +497,13 @@ Appleが要求を拒否しただけなら、少し待ってからもう一度お
     <string name="lang_pt_br">ポルトガル語 ブラジル (Português)</string>
     <string name="map_provider_maplibre">MapLibre（iOS カラー）</string>
     <string name="map_provider_crashed">前回 MapLibre を開いたときにクラッシュしたため、代わりに OpenStreetMap を表示しています。もう一度試すには、設定で MapLibre を選択してください。</string>
+    <string name="map_provider_apple_web">iOS マップ（試験運用）</string>
+    <string name="map_provider_apple_web_no_webview">iOS マップには Android System WebView が必要ですが、このスマートフォンにはないか無効になっています。代わりに OpenStreetMap を表示しています。</string>
+    <string name="map_provider_needs_webview">Android System WebView が必要です</string>
+    <string name="map_provider_apple_web_about">この地図は Apple のウェブサイトを使用しています。Apple がサイトを変更すると、地図が使えなくなることがあります。地図は設定でいつでも切り替えられます。</string>
+    <string name="map_provider_apple_web_use">iOS マップを使用</string>
+    <string name="map_provider_use_another">別の地図を使用</string>
+    <string name="map_provider_apple_web_offline">オフラインのため、iOS マップを読み込めません。</string>
+    <string name="map_provider_apple_web_unreachable">Apple の地図ページが現在応答していません。</string>
+    <string name="map_provider_apple_web_changed">iOS マップは現在使用できません。Apple がページを変更した可能性があります。</string>
 </resources>

@@ -497,4 +497,13 @@ If Apple simply refused the request, waiting and trying again is worth doing fir
     <string name="lang_pt_br">Portuguese, Brazil (Português)</string>
     <string name="map_provider_maplibre">MapLibre (iOS colors)</string>
     <string name="map_provider_crashed">MapLibre crashed the last time it opened, so OpenStreetMap is shown instead. To try MapLibre again, choose it in Settings.</string>
+    <string name="map_provider_apple_web">iOS Maps (experimental)</string>
+    <string name="map_provider_apple_web_no_webview">iOS Maps needs Android System WebView, which is missing or turned off on this phone. OpenStreetMap is shown instead.</string>
+    <string name="map_provider_needs_webview">Needs Android System WebView</string>
+    <string name="map_provider_apple_web_about">This map uses Apple\'s website. If Apple changes it, the map may stop working. You can switch maps anytime in Settings.</string>
+    <string name="map_provider_apple_web_use">Use iOS Maps</string>
+    <string name="map_provider_use_another">Use another map</string>
+    <string name="map_provider_apple_web_offline">You\'re offline, so iOS Maps can\'t load.</string>
+    <string name="map_provider_apple_web_unreachable">Apple\'s map page isn\'t responding right now.</string>
+    <string name="map_provider_apple_web_changed">iOS Maps isn\'t working right now. Apple may have changed its page.</string>
 </resources>

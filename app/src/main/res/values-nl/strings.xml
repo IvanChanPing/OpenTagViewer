@@ -497,4 +497,13 @@ Als Apple het verzoek simpelweg weigerde, is even wachten en opnieuw proberen he
     <string name="lang_pt_br">Portugees, Brazilië (Português)</string>
     <string name="map_provider_maplibre">MapLibre (iOS-kleuren)</string>
     <string name="map_provider_crashed">MapLibre is de vorige keer bij het openen vastgelopen, daarom wordt OpenStreetMap getoond. Kies MapLibre in Instellingen om het opnieuw te proberen.</string>
+    <string name="map_provider_apple_web">iOS Kaarten (experimenteel)</string>
+    <string name="map_provider_apple_web_no_webview">iOS Kaarten heeft Android System WebView nodig, maar dat ontbreekt of staat uit op deze telefoon. In plaats daarvan wordt OpenStreetMap getoond.</string>
+    <string name="map_provider_needs_webview">Vereist Android System WebView</string>
+    <string name="map_provider_apple_web_about">Deze kaart gebruikt de website van Apple. Als Apple die wijzigt, werkt de kaart misschien niet meer. Je kunt altijd een andere kaart kiezen in Instellingen.</string>
+    <string name="map_provider_apple_web_use">iOS Kaarten gebruiken</string>
+    <string name="map_provider_use_another">Andere kaart gebruiken</string>
+    <string name="map_provider_apple_web_offline">Je bent offline, dus iOS Kaarten kan niet laden.</string>
+    <string name="map_provider_apple_web_unreachable">De kaartpagina van Apple reageert nu niet.</string>
+    <string name="map_provider_apple_web_changed">iOS Kaarten werkt nu niet. Misschien heeft Apple de pagina gewijzigd.</string>
 </resources>

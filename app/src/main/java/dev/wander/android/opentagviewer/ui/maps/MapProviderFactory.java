@@ -27,6 +27,7 @@ public class MapProviderFactory {
     public static final String PROVIDER_AMAP = "amap";
     public static final String PROVIDER_OSM = "osm";
     public static final String PROVIDER_MAPLIBRE = "maplibre";
+    public static final String PROVIDER_APPLE_WEB = "apple_web";
     
     /**
      * 创建地图提供商实例
@@ -115,7 +116,8 @@ public class MapProviderFactory {
     /** {@link #effectiveProvider} once the key has been read. */
     static String providerFor(final String providerType, final String googleMapsKey) {
         if (PROVIDER_AMAP.equals(providerType) || PROVIDER_OSM.equals(providerType)
-                || PROVIDER_MAPLIBRE.equals(providerType)) {
+                || PROVIDER_MAPLIBRE.equals(providerType)
+                || PROVIDER_APPLE_WEB.equals(providerType)) {
             return providerType;
         }
         // Google, unset or unknown - all of which create() turns into Google Maps.
@@ -144,6 +146,9 @@ public class MapProviderFactory {
         } else if (PROVIDER_MAPLIBRE.equals(providerType)) {
             Log.d(TAG, "Creating MapLibre provider");
             return new MapLibreMapProvider();
+        } else if (PROVIDER_APPLE_WEB.equals(providerType)) {
+            Log.d(TAG, "Creating iOS Maps web provider");
+            return new AppleWebMapProvider();
         } else {
             Log.w(TAG, "Unknown provider type: " + providerType + ", defaulting to Google Maps");
             return new GoogleMapProvider();

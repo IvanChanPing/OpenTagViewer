@@ -22,14 +22,22 @@ import java.util.stream.Collectors;
 
 import dev.wander.android.opentagviewer.R;
 
-/** The choices in a {@link FieldDropDown}: a tick on the current one, and a line between them. */
+/**
+ * The choices in a {@link FieldDropDown}: a tick on the current one, and a line between them. One
+ * that cannot be chosen is greyed out, with the reason under its name.
+ */
 public class MenuRowAdapter extends BaseAdapter implements Filterable {
     private final FieldDropDown field;
+
+    private static final float GREYED_OUT = 0.38f; // as Material does it
 
     private final List<String> all;
 
     /** What to call a choice, for the ones better known by something other than their value. */
     private final Map<String, String> names;
+
+    /** Why a choice cannot be made, for the ones that cannot. */
+    private final Map<String, String> missing;
 
     private List<String> shown;
 
@@ -38,9 +46,16 @@ public class MenuRowAdapter extends BaseAdapter implements Filterable {
 
     public MenuRowAdapter(@NonNull final FieldDropDown field, @NonNull final List<String> choices,
                           @NonNull final Map<String, String> names) {
+        this(field, choices, names, Map.of());
+    }
+
+    public MenuRowAdapter(@NonNull final FieldDropDown field, @NonNull final List<String> choices,
+                          @NonNull final Map<String, String> names,
+                          @NonNull final Map<String, String> missing) {
         this.field = field;
         this.all = new ArrayList<>(choices);
         this.names = new HashMap<>(names);
+        this.missing = new HashMap<>(missing);
         this.shown = this.all;
     }
 
@@ -65,6 +80,16 @@ public class MenuRowAdapter extends BaseAdapter implements Filterable {
     }
 
     @Override
+    public boolean areAllItemsEnabled() {
+        return this.missing.isEmpty();
+    }
+
+    @Override
+    public boolean isEnabled(final int position) {
+        return !this.missing.containsKey(this.getItem(position));
+    }
+
+    @Override
     public View getView(final int position, final View recycled, final ViewGroup parent) {
         // The field also asks for rows only to measure them, with a parent on the screen itself.
         // Taking that for the menu would clip and animate the whole screen.
@@ -81,11 +106,17 @@ public class MenuRowAdapter extends BaseAdapter implements Filterable {
 
         final String value = this.getItem(position);
         final String name = this.names.get(value);
-        ((TextView) row.findViewById(R.id.menu_row_title)).setText(name == null ? value : name);
+        final String reason = this.missing.get(value);
+        final TextView title = row.findViewById(R.id.menu_row_title);
+        title.setText(name == null ? value : name);
+        // Only the name is greyed out: the reason has to stay readable.
+        title.setAlpha(reason == null ? 1f : GREYED_OUT);
+        row.setEnabled(reason == null);
 
+        final String under = reason != null ? reason : name == null ? null : value;
         final TextView detail = row.findViewById(R.id.menu_row_detail);
-        detail.setText(name == null ? null : value);
-        detail.setVisibility(name == null ? View.GONE : View.VISIBLE);
+        detail.setText(under);
+        detail.setVisibility(under == null ? View.GONE : View.VISIBLE);
 
         final boolean selected = value.contentEquals(this.field.getText());
         row.findViewById(R.id.menu_row_tick).setVisibility(selected ? View.VISIBLE : View.INVISIBLE);

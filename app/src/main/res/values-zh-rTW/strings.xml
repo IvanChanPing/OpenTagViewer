@@ -497,4 +497,13 @@
     <string name="lang_pt_br">葡萄牙語 巴西 (Português)</string>
     <string name="map_provider_maplibre">MapLibre（iOS 配色）</string>
     <string name="map_provider_crashed">上次開啟 MapLibre 時發生當機，因此改為顯示 OpenStreetMap。如要重試，請在設定中選擇 MapLibre。</string>
+    <string name="map_provider_apple_web">iOS 地圖（實驗性）</string>
+    <string name="map_provider_apple_web_no_webview">iOS 地圖需要 Android System WebView，但這支手機上缺少該元件或已將其停用。因此改為顯示 OpenStreetMap。</string>
+    <string name="map_provider_needs_webview">需要 Android System WebView</string>
+    <string name="map_provider_apple_web_about">此地圖使用 Apple 的網站。如果 Apple 變更網站，地圖可能無法使用。您可以隨時在設定中切換地圖。</string>
+    <string name="map_provider_apple_web_use">使用 iOS 地圖</string>
+    <string name="map_provider_use_another">使用其他地圖</string>
+    <string name="map_provider_apple_web_offline">您目前離線，無法載入 iOS 地圖。</string>
+    <string name="map_provider_apple_web_unreachable">Apple 的地圖頁面目前沒有回應。</string>
+    <string name="map_provider_apple_web_changed">iOS 地圖目前無法使用。Apple 可能變更了頁面。</string>
 </resources>
