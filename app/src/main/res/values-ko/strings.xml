@@ -495,4 +495,6 @@ Apple이 요청을 거부한 것뿐이라면 잠시 기다렸다가 다시 시�
     <string name="login_back">뒤로</string>
     <string name="login_server_connected">연결됨</string>
     <string name="lang_pt_br">포르투갈어 브라질 (Português)</string>
+    <string name="map_provider_maplibre">MapLibre (iOS 색상)</string>
+    <string name="map_provider_crashed">지난번 MapLibre를 열 때 앱이 비정상 종료되어 대신 OpenStreetMap을 표시합니다. 다시 시도하려면 설정에서 MapLibre를 선택하세요.</string>
 </resources>

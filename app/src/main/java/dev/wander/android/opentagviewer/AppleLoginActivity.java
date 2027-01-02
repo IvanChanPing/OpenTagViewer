@@ -80,6 +80,7 @@ import dev.wander.android.opentagviewer.service.web.GithubRawUtilityFilesService
 import dev.wander.android.opentagviewer.ui.login.Apple2FACodeInputManager;
 import dev.wander.android.opentagviewer.ui.login.StepTransition;
 import dev.wander.android.opentagviewer.ui.login.StepTransition.Direction;
+import dev.wander.android.opentagviewer.ui.maps.MapProviderFactory;
 import dev.wander.android.opentagviewer.ui.settings.AmapApiKeyDialog;
 import dev.wander.android.opentagviewer.ui.settings.SharedMainSettingsManager;
 import dev.wander.android.opentagviewer.util.HowLongToWait;
@@ -1528,6 +1529,7 @@ public class AppleLoginActivity extends AppCompatActivity {
             return;
         }
 
+        MapProviderFactory.tryAgain(this, newProvider);
         this.getUserSettings().setMapProvider(newProvider);
         this.saveSettings(MapsActivity::showChosenProvider);
         Log.i(TAG, "Updating app settings map provider to " + newProvider);

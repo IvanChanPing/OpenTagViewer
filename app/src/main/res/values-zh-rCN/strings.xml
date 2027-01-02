@@ -495,4 +495,6 @@
     <string name="login_back">返回</string>
     <string name="login_server_connected">已连接</string>
     <string name="lang_pt_br">葡萄牙语 巴西 (Português)</string>
+    <string name="map_provider_maplibre">MapLibre（iOS 配色）</string>
+    <string name="map_provider_crashed">上次打开 MapLibre 时发生崩溃，因此改为显示 OpenStreetMap。如需重试，请在设置中选择 MapLibre。</string>
 </resources>

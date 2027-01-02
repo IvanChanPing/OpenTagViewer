@@ -495,4 +495,6 @@
     <string name="login_back">Назад</string>
     <string name="login_server_connected">Подключено</string>
     <string name="lang_pt_br">Португальский, Бразилия (Português)</string>
+    <string name="map_provider_maplibre">MapLibre (цвета iOS)</string>
+    <string name="map_provider_crashed">При прошлом открытии MapLibre произошёл сбой, поэтому показана карта OpenStreetMap. Чтобы попробовать снова, выберите MapLibre в настройках.</string>
 </resources>

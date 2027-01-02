@@ -530,4 +530,6 @@ If Apple simply refused the request, waiting and trying again is worth doing fir
     <string name="login_back">Back</string>
     <string name="login_server_connected">Connected</string>
     <string name="lang_pt_br">Português (Brasil)</string>
+    <string name="map_provider_maplibre">MapLibre (iOS colors)</string>
+    <string name="map_provider_crashed">MapLibre crashed the last time it opened, so OpenStreetMap is shown instead. To try MapLibre again, choose it in Settings.</string>
 </resources>

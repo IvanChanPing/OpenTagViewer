@@ -495,4 +495,6 @@ Se a Apple simplesmente recusou a solicitação, vale a pena primeiro esperar e 
     <string name="login_continue">Continuar</string>
     <string name="login_back">Voltar</string>
     <string name="login_server_connected">Conectado</string>
+    <string name="map_provider_maplibre">MapLibre (cores do iOS)</string>
+    <string name="map_provider_crashed">O MapLibre fechou inesperadamente na última vez que foi aberto, por isso o OpenStreetMap está sendo exibido. Para tentar o MapLibre novamente, escolha-o nas Configurações.</string>
 </resources>

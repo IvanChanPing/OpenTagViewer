@@ -495,4 +495,6 @@ Als Apple het verzoek simpelweg weigerde, is even wachten en opnieuw proberen he
     <string name="login_back">Terug</string>
     <string name="login_server_connected">Verbonden</string>
     <string name="lang_pt_br">Portugees, Brazilië (Português)</string>
+    <string name="map_provider_maplibre">MapLibre (iOS-kleuren)</string>
+    <string name="map_provider_crashed">MapLibre is de vorige keer bij het openen vastgelopen, daarom wordt OpenStreetMap getoond. Kies MapLibre in Instellingen om het opnieuw te proberen.</string>
 </resources>
