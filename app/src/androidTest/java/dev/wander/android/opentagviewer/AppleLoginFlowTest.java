@@ -361,8 +361,8 @@ public class AppleLoginFlowTest {
      *
      * <p>Asserted on four wrong turns, because each sends somebody somewhere different: not the
      * terms sentence, not "Apple declined" (which says to wait, and here waiting does not work),
-     * not the raw delegate text, and the Anisette-server offer stays hidden - a different machine
-     * identity changes nothing about an account Apple will not open.
+     * not the raw delegate text, and the offer to sign in from this phone stays hidden - that is
+     * for a sign-in a server spoilt.
      */
     @Test
     public void icloudBeingRefusedIsNotReportedAsTermsOfService() {
@@ -384,8 +384,7 @@ public class AppleLoginFlowTest {
         onView(withId(R.id.login_error_message_text)).check(matches(
                 not(withText(containsString("com.apple.mobileme")))));
 
-        // The server route is for a refused sign-in, and this sign-in was not refused.
-        onView(withId(R.id.login_error_try_remote_anisette))
+        onView(withId(R.id.login_error_sign_in_from_this_phone))
                 .check(matches(not(isDisplayed())));
     }
 

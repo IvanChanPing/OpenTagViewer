@@ -249,14 +249,9 @@ public final class EmulatedMacAnisette implements AnisetteSource {
     @Override
     public boolean ensureReady() {
         synchronized (this.shared.lock) {
-            if (this.shared.adi != null) {
-                if (!this.shared.adi.isGone()) {
-                    return true;
-                }
-                // Gone between calls, which is not a fault: open a new one from the store on disk.
-                this.shared.adi = null;
-                this.shared.cached = null;
-            }
+            // Before the open Mac is reused, not after. It is shared by the whole process, so a
+            // sign-in it had already failed at left it open, and the server chosen next was
+            // never used (#347).
             if (!this.settings.usesLocalAnisette(this.purpose == Purpose.RESTORE)) {
                 this.unavailableReason = "a remote Anisette server is selected in Settings";
                 return false;
@@ -268,6 +263,14 @@ public final class EmulatedMacAnisette implements AnisetteSource {
                 this.unavailableReason = "this session was signed in through a remote Anisette"
                         + " server, and stays on it";
                 return false;
+            }
+            if (this.shared.adi != null) {
+                if (!this.shared.adi.isGone()) {
+                    return true;
+                }
+                // Gone between calls, which is not a fault: open a new one from the store on disk.
+                this.shared.adi = null;
+                this.shared.cached = null;
             }
             if (emulatorDiedHereBefore()) {
                 this.unavailableReason = CRASHES_HERE_REASON;
