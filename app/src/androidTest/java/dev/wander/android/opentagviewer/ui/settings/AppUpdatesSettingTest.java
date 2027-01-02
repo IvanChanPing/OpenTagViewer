@@ -51,7 +51,7 @@ import dev.wander.android.opentagviewer.update.UpdateSettings;
 public class AppUpdatesSettingTest {
 
     private static final String PAGE =
-            "https://github.com/parawanderer/OpenTagViewer/releases/tag/android-app-v99.0.0";
+            "https://github.com/wanderdev0/OpenTagViewer/releases/tag/android-app-v99.0.0";
 
     private final Context context = getInstrumentation().getTargetContext();
     private ActivityScenario<SettingsActivity> scenario;
@@ -123,6 +123,18 @@ public class AppUpdatesSettingTest {
         onView(withText(R.string.updates_open_release)).inRoot(isDialog()).perform(click());
 
         Eventually.check(() -> intended(allOf(hasAction(Intent.ACTION_VIEW), hasData(PAGE))));
+    }
+
+    /** What 1.2.1 left behind: a check GitHub answered, with no release in it. */
+    @Test
+    public void aCheckThatFoundNoReleaseDoesNotSayUpToDate() {
+        final UpdateSettings updates = new UpdateSettings(this.context);
+        updates.setEnabled(true);
+        updates.recordCheck(System.currentTimeMillis(), null);
+        this.open();
+
+        this.seeSubtitle(this.context.getString(
+                R.string.updates_subtitle_failed, BuildConfig.VERSION_NAME));
     }
 
     @Test

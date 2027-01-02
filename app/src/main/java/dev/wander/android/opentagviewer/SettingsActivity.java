@@ -195,7 +195,7 @@ public class SettingsActivity extends AppCompatActivity {
      * needed are already in hand and unused.
      */
     private static final String APPLE_DEVICES_ISSUE_URL =
-            "https://github.com/parawanderer/OpenTagViewer/issues/131";
+            "https://github.com/wanderdev0/OpenTagViewer/issues/131";
 
     /** Reading whether the account is linked, so leaving does not land on dead views. */
     private Disposable membershipLookup;

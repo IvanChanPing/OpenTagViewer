@@ -43,6 +43,13 @@ public class UpdatePolicyTest {
                 UpdatePolicy.rowState(false, NOW, "1.2.0", "1.1.2"));
     }
 
+    /** What 1.2.0 and 1.2.1 stored after the account was renamed, and called "Up to date". */
+    @Test
+    public void aCheckThatFoundNoReleaseIsNotUpToDate() {
+        assertEquals(UpdatePolicy.RowState.CHECK_FAILED,
+                UpdatePolicy.rowState(true, NOW, null, "1.2.1"));
+    }
+
     @Test
     public void theMapOffersANewerVersionOnce() {
         assertTrue(UpdatePolicy.offerOnTheMap(true, "1.2.0", "1.1.2", null));

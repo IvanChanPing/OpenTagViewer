@@ -47,7 +47,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-REPO = "parawanderer/OpenTagViewer"
+REPO = "wanderdev0/OpenTagViewer"
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 ASSETS = REPO_ROOT / "app" / "src" / "main" / "assets"

@@ -21,7 +21,7 @@ public class UpdateCheckTest {
 
     private static String release(final String tag, final boolean draft, final boolean pre) {
         return "{\"tag_name\":\"" + tag + "\",\"draft\":" + draft + ",\"prerelease\":" + pre
-                + ",\"html_url\":\"https://github.com/parawanderer/OpenTagViewer/releases/tag/"
+                + ",\"html_url\":\"https://github.com/wanderdev0/OpenTagViewer/releases/tag/"
                 + tag + "\"}";
     }
 
@@ -42,7 +42,7 @@ public class UpdateCheckTest {
     }
 
     private UpdateCheck againstTheFake() {
-        return new UpdateCheck(this.github.url() + "/repos/parawanderer/OpenTagViewer/releases");
+        return new UpdateCheck(this.github.url() + "/repositories/950297516/releases");
     }
 
     @Test
@@ -54,7 +54,7 @@ public class UpdateCheckTest {
                 release("macos-exporter-v1.0.3.2-test", false, false)));
 
         assertEquals("1.2.0", newest.get().getVersion());
-        assertEquals("https://github.com/parawanderer/OpenTagViewer/releases/tag/android-app-v1.2.0",
+        assertEquals("https://github.com/wanderdev0/OpenTagViewer/releases/tag/android-app-v1.2.0",
                 newest.get().getPageUrl());
     }
 
@@ -83,6 +83,39 @@ public class UpdateCheckTest {
                 + "\"prerelease\":false,\"html_url\":\"https://example.com/releases/evil.apk\"}";
 
         assertFalse(UpdateCheck.newestIn(list(elsewhere)).isPresent());
+    }
+
+    /** The account was renamed once, and every release was refused from then on. */
+    @Test
+    public void aRenamedOwnerIsStillThisRepository() throws IOException {
+        for (final String owner : new String[] {"parawanderer", "wanderdev0", "some-new-name"}) {
+            final String renamed = release("android-app-v1.2.1", false, false)
+                    .replace("wanderdev0", owner);
+
+            assertEquals(owner, "1.2.1", UpdateCheck.newestIn(list(renamed)).get().getVersion());
+        }
+    }
+
+    @Test
+    public void aLookalikeAddressIsNeverOffered() throws IOException {
+        for (final String page : new String[] {
+                "http://github.com/wanderdev0/OpenTagViewer/releases/tag/android-app-v9.0.0",
+                "https://github.com.example.com/wanderdev0/OpenTagViewer/releases/tag/x",
+                "https://github.com/wanderdev0/SomethingElse/releases/tag/x",
+                "https://github.com/a/b/OpenTagViewer/releases/tag/x",
+                "https://github.com@example.com/OpenTagViewer/releases/tag/x"}) {
+            final String release = "{\"tag_name\":\"android-app-v9.0.0\",\"draft\":false,"
+                    + "\"prerelease\":false,\"html_url\":\"" + page + "\"}";
+
+            assertFalse(page, UpdateCheck.newestIn(list(release)).isPresent());
+        }
+    }
+
+    /** By id, so the request does not depend on a name somebody else could register. */
+    @Test
+    public void theRequestDoesNotNameTheOwner() {
+        assertTrue(UpdateCheck.RELEASES_URL.startsWith(
+                "https://api.github.com/repositories/950297516/releases"));
     }
 
     @Test
@@ -118,7 +151,7 @@ public class UpdateCheckTest {
 
     @Test
     public void itAsksGitHubWithAUserAgentAndNothingElseAboutTheUser() throws IOException {
-        this.github.answer("/repos/parawanderer/OpenTagViewer/releases", 200,
+        this.github.answer("/repositories/950297516/releases", 200,
                 list(release("android-app-v1.2.0", false, false)));
 
         final Optional<UpdateCheck.Release> newest = this.againstTheFake().newest();
@@ -132,7 +165,7 @@ public class UpdateCheckTest {
 
     @Test
     public void aRefusalIsAnErrorNotNoUpdate() {
-        this.github.answer("/repos/parawanderer/OpenTagViewer/releases", 403,
+        this.github.answer("/repositories/950297516/releases", 403,
                 "{\"message\":\"API rate limit exceeded\"}");
 
         assertThrows(IOException.class, () -> this.againstTheFake().newest());

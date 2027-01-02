@@ -31,7 +31,7 @@ the [command line tools](https://developer.android.com/studio#command-tools), an
 <summary>How to clone and initially configure the project...</summary>
 
 ```bash
-git clone https://github.com/parawanderer/OpenTagViewer.git
+git clone https://github.com/wanderdev0/OpenTagViewer.git
 cd OpenTagViewer
 ```
 
@@ -137,7 +137,7 @@ To make your local builds interchangeable with CI's, put the same keystore at
 `app/debug-keystore.jks`:
 
 ```bash
-gh secret list -R parawanderer/OpenTagViewer     # confirms it exists; secrets cannot be read back
+gh secret list -R wanderdev0/OpenTagViewer     # confirms it exists; secrets cannot be read back
 # Ask a maintainer for the file, then:
 ls -l app/debug-keystore.jks
 keytool -list -v -keystore app/debug-keystore.jks -storepass android -alias androiddebugkey \
@@ -806,7 +806,7 @@ It cannot live in the clone you do not have yet, so fetch it with `curl`, which 
 ship:
 
 ```bash
-curl -fsSLO https://raw.githubusercontent.com/parawanderer/OpenTagViewer/main/scripts/bootstrap_macos.sh
+curl -fsSLO https://raw.githubusercontent.com/wanderdev0/OpenTagViewer/main/scripts/bootstrap_macos.sh
 less bootstrap_macos.sh          # read it before running it
 bash bootstrap_macos.sh          # or: bash bootstrap_macos.sh some-branch
 ```
@@ -830,7 +830,7 @@ until git --version >/dev/null 2>&1 && python3 --version >/dev/null 2>&1; do
 done
 
 # 2. The code. Swap the branch for whatever you are testing.
-git clone -b main --depth 1 https://github.com/parawanderer/OpenTagViewer.git
+git clone -b main --depth 1 https://github.com/wanderdev0/OpenTagViewer.git
 cd OpenTagViewer/python
 
 # 3. Dependencies, isolated from the system Python.

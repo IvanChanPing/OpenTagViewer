@@ -461,10 +461,11 @@ Si Apple a simplement refusé la requête, il vaut mieux attendre et réessayer.
     <string name="updates_title">Mises à jour de l\'app</string>
     <string name="updates_subtitle_off">Version %1$s · Vérification désactivée</string>
     <string name="updates_subtitle_unchecked">Version %1$s · Pas encore vérifié</string>
+    <string name="updates_subtitle_failed">Version %1$s · Échec de la dernière vérification</string>
     <string name="updates_subtitle_current">Version %1$s · À jour</string>
     <string name="updates_subtitle_available">Version %1$s · %2$s disponible</string>
     <string name="updates_checking">Vérification sur GitHub…</string>
-    <string name="updates_check_failed">Impossible de joindre GitHub. Réessayez plus tard.</string>
+    <string name="updates_check_failed">Impossible de rechercher les mises à jour. Réessayez plus tard.</string>
     <string name="updates_turn_on">Activer</string>
     <string name="updates_turn_off">Désactiver</string>
     <string name="updates_check_now">Vérifier maintenant</string>

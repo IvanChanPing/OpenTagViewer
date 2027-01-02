@@ -461,10 +461,11 @@ Se a Apple simplesmente recusou a solicitação, vale a pena primeiro esperar e 
     <string name="updates_title">Atualizações do app</string>
     <string name="updates_subtitle_off">Versão %1$s · Verificação desativada</string>
     <string name="updates_subtitle_unchecked">Versão %1$s · Ainda não verificada</string>
+    <string name="updates_subtitle_failed">Versão %1$s · Falha na última verificação</string>
     <string name="updates_subtitle_current">Versão %1$s · Atualizada</string>
     <string name="updates_subtitle_available">Versão %1$s · %2$s disponível</string>
     <string name="updates_checking">Consultando o GitHub…</string>
-    <string name="updates_check_failed">Não foi possível acessar o GitHub. Tente novamente mais tarde.</string>
+    <string name="updates_check_failed">Não foi possível verificar se há atualizações. Tente novamente mais tarde.</string>
     <string name="updates_turn_on">Ativar</string>
     <string name="updates_turn_off">Desativar</string>
     <string name="updates_check_now">Verificar agora</string>

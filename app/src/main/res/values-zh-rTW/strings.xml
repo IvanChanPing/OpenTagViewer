@@ -461,10 +461,11 @@
     <string name="updates_title">App 更新</string>
     <string name="updates_subtitle_off">版本 %1$s · 檢查已關閉</string>
     <string name="updates_subtitle_unchecked">版本 %1$s · 尚未檢查</string>
+    <string name="updates_subtitle_failed">版本 %1$s · 上次檢查失敗</string>
     <string name="updates_subtitle_current">版本 %1$s · 已是最新</string>
     <string name="updates_subtitle_available">版本 %1$s · 可更新至 %2$s</string>
     <string name="updates_checking">正在檢查 GitHub…</string>
-    <string name="updates_check_failed">無法連線到 GitHub，請稍後再試。</string>
+    <string name="updates_check_failed">無法檢查更新，請稍後再試。</string>
     <string name="updates_turn_on">開啟</string>
     <string name="updates_turn_off">關閉</string>
     <string name="updates_check_now">立即檢查</string>

@@ -461,10 +461,11 @@
     <string name="updates_title">Обновления приложения</string>
     <string name="updates_subtitle_off">Версия %1$s · Проверка выключена</string>
     <string name="updates_subtitle_unchecked">Версия %1$s · Ещё не проверялось</string>
+    <string name="updates_subtitle_failed">Версия %1$s · Последняя проверка не удалась</string>
     <string name="updates_subtitle_current">Версия %1$s · Актуальная</string>
     <string name="updates_subtitle_available">Версия %1$s · Доступна %2$s</string>
     <string name="updates_checking">Проверка GitHub…</string>
-    <string name="updates_check_failed">Не удалось связаться с GitHub. Попробуйте позже.</string>
+    <string name="updates_check_failed">Не удалось проверить обновления. Попробуйте позже.</string>
     <string name="updates_turn_on">Включить</string>
     <string name="updates_turn_off">Выключить</string>
     <string name="updates_check_now">Проверить сейчас</string>

@@ -461,10 +461,11 @@ Wenn Apple die Anfrage lediglich abgelehnt hat, lohnt es sich, zu warten und es 
     <string name="updates_title">App-Updates</string>
     <string name="updates_subtitle_off">Version %1$s · Prüfung ist aus</string>
     <string name="updates_subtitle_unchecked">Version %1$s · Noch nicht geprüft</string>
+    <string name="updates_subtitle_failed">Version %1$s · Letzte Prüfung fehlgeschlagen</string>
     <string name="updates_subtitle_current">Version %1$s · Aktuell</string>
     <string name="updates_subtitle_available">Version %1$s · %2$s verfügbar</string>
     <string name="updates_checking">GitHub wird geprüft…</string>
-    <string name="updates_check_failed">GitHub ist nicht erreichbar. Versuche es später erneut.</string>
+    <string name="updates_check_failed">Die Suche nach Updates ist fehlgeschlagen. Versuche es später erneut.</string>
     <string name="updates_turn_on">Einschalten</string>
     <string name="updates_turn_off">Ausschalten</string>
     <string name="updates_check_now">Jetzt prüfen</string>

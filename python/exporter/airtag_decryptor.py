@@ -39,7 +39,7 @@ KEY_ALIGNMENT_RECORDS = "KeyAlignmentRecords"
 
 WHITELISTED_DIRS = {
     OWNED_BEACONS,
-    MASTER_BEACONS,  # <- MacOS 11 (see: https://github.com/parawanderer/OpenTagViewer/issues/24)
+    MASTER_BEACONS,  # <- MacOS 11 (see: https://github.com/wanderdev0/OpenTagViewer/issues/24)
     BEACON_NAMING_RECORD,
     # Holds `lastIndexObserved` / `lastIndexObservationDate` per accessory: where the tag's
     # rolling key index had got to when macOS last saw it. FindMy.py >= 0.9 accepts this as
@@ -53,7 +53,7 @@ WHITELISTED_DIRS = {
 }
 
 RENAME_LEGACY_MAP = {
-    MASTER_BEACONS: OWNED_BEACONS  # <- MacOS 11 (see: https://github.com/parawanderer/OpenTagViewer/issues/24)
+    MASTER_BEACONS: OWNED_BEACONS  # <- MacOS 11 (see: https://github.com/wanderdev0/OpenTagViewer/issues/24)
 }
 
 OUTPUT_PATH = os.path.join(HOME, "plist_decrypt_output")
@@ -141,7 +141,7 @@ def get_key_from_full_output(label: str, runner: AbstractSubprocessRunner = Subp
 
 def extract_gena_key(output: str):
     """Tries to extract the key from the full output
-    (see issue: https://github.com/parawanderer/OpenTagViewer/issues/13), e.g.:
+    (see issue: https://github.com/wanderdev0/OpenTagViewer/issues/13), e.g.:
 
     ```
     keychain: "/Users/<user>/Library/Keychains/login.keychain-db"
@@ -284,7 +284,7 @@ def make_output_path(
     first_path_part: str = Path(rel_path).parts[0]
 
     if rename_legacy and first_path_part in RENAME_LEGACY_MAP:
-        # this is to solve issues like https://github.com/parawanderer/OpenTagViewer/issues/24
+        # this is to solve issues like https://github.com/wanderdev0/OpenTagViewer/issues/24
         # basically a rename, like `SomeFolder/UUID.record` -> `AnotherFolder/UUID.record`
         rel_path = RENAME_LEGACY_MAP[first_path_part] + rel_path[rel_path.index("/"):]
 
@@ -355,7 +355,7 @@ def _determine_key_to_use(args: argparse.Namespace) -> bytearray:
     else:
 
         if MACOS_VER is not None and MACOS_VER[0] >= 15:
-            print(_red(f"For MacOS >= 15, extracting the '{KEYCHAIN_LABEL}' key automatically is not supported due to newly introduced OS keychain access limitations. \n\nPlease consider using the --key argument (see --help) and see alternative key retrieval strategies here:\n\n\thttps://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Manually-Export-AirTags"))  # noqa: E501
+            print(_red(f"For MacOS >= 15, extracting the '{KEYCHAIN_LABEL}' key automatically is not supported due to newly introduced OS keychain access limitations. \n\nPlease consider using the --key argument (see --help) and see alternative key retrieval strategies here:\n\n\thttps://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Manually-Export-AirTags"))  # noqa: E501
             exit(1)
 
         # this thing will pop up 1 or 2 Password Input windows...
@@ -386,7 +386,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="CLI utility for decrypting/dumping MacOS <= 14.x FindMy cache .plist files into a folder",
         add_help=True,
-        epilog="More here: https://github.com/parawanderer/OpenTagViewer/wiki/How-To:-Manually-Export-AirTags"
+        epilog="More here: https://github.com/wanderdev0/OpenTagViewer/wiki/How-To:-Manually-Export-AirTags"
     )
 
     parser.add_argument(
@@ -410,7 +410,7 @@ def main():
         "--key",
         type=str,
         default=None,
-        help="base64 key belonging to BeaconStore keystore record, in case it is impossible to extract the BeaconStore keychain key but you managed to obtain the key through other means. More here: https://github.com/parawanderer/OpenTagViewer/tree/main/python#-python-utility-scripts",  # noqa: E501
+        help="base64 key belonging to BeaconStore keystore record, in case it is impossible to extract the BeaconStore keychain key but you managed to obtain the key through other means. More here: https://github.com/wanderdev0/OpenTagViewer/tree/main/python#-python-utility-scripts",  # noqa: E501
     )
 
     parser.add_argument(

@@ -938,6 +938,18 @@ frozen ones. **On Windows the pin alone does not remove these roots**: Python al
 ROOT store, which can hold both. What refuses the compromised intermediates there is the interpreter's
 denylist, which is why the version check above is not optional.
 
+### 26. Never match on the repository owner's name, and never ask GitHub by it
+
+The account was renamed from `parawanderer` to `wanderdev0`. GitHub redirects the old address, so
+nothing failed: the update check still got its answer, but every `html_url` in it carried the new
+name, the check compared them with the old one, refused all of them, and Settings said "Up to
+date". 1.2.0 and 1.2.1 shipped that way and cannot be told about any later release.
+
+`UpdateCheck` asks by repository id (`/repositories/950297516`) and accepts any owner in the page
+address. The id is also the safer one: a released name can be registered by somebody else, and a
+repository of the same name there ends the redirect. Links written out in full use `wanderdev0`.
+An answer with nothing recognisable in it is a failed check, never "nothing new".
+
 ---
 
 ## Building and testing

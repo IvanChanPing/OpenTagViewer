@@ -461,10 +461,11 @@ Als Apple het verzoek simpelweg weigerde, is even wachten en opnieuw proberen he
     <string name="updates_title">App-updates</string>
     <string name="updates_subtitle_off">Versie %1$s · Controleren staat uit</string>
     <string name="updates_subtitle_unchecked">Versie %1$s · Nog niet gecontroleerd</string>
+    <string name="updates_subtitle_failed">Versie %1$s · Laatste controle mislukt</string>
     <string name="updates_subtitle_current">Versie %1$s · Up-to-date</string>
     <string name="updates_subtitle_available">Versie %1$s · %2$s beschikbaar</string>
     <string name="updates_checking">GitHub controleren…</string>
-    <string name="updates_check_failed">GitHub is niet bereikbaar. Probeer het later opnieuw.</string>
+    <string name="updates_check_failed">Controleren op updates is mislukt. Probeer het later opnieuw.</string>
     <string name="updates_turn_on">Aanzetten</string>
     <string name="updates_turn_off">Uitzetten</string>
     <string name="updates_check_now">Nu controleren</string>

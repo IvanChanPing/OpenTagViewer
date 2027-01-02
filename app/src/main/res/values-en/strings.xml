@@ -461,10 +461,11 @@ If Apple simply refused the request, waiting and trying again is worth doing fir
     <string name="updates_title">App updates</string>
     <string name="updates_subtitle_off">Version %1$s · Checking is off</string>
     <string name="updates_subtitle_unchecked">Version %1$s · Not checked yet</string>
+    <string name="updates_subtitle_failed">Version %1$s · Last check failed</string>
     <string name="updates_subtitle_current">Version %1$s · Up to date</string>
     <string name="updates_subtitle_available">Version %1$s · %2$s available</string>
     <string name="updates_checking">Checking GitHub…</string>
-    <string name="updates_check_failed">Could not reach GitHub. Try again later.</string>
+    <string name="updates_check_failed">Could not check for updates. Try again later.</string>
     <string name="updates_turn_on">Turn on</string>
     <string name="updates_turn_off">Turn off</string>
     <string name="updates_check_now">Check now</string>
