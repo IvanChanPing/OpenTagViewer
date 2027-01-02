@@ -488,4 +488,5 @@ Als Apple het verzoek simpelweg weigerde, is even wachten en opnieuw proberen he
     <string name="login_failed_no_find_my_token">Apple heeft je aangemeld, maar met een aanmelding via een externe server kunnen de locaties van je tags niet worden geladen. Meld je in plaats daarvan aan vanaf deze telefoon.</string>
     <string name="login_sign_in_from_this_phone">Aanmelden vanaf deze telefoon</string>
     <string name="login_failed_no_find_my_token_local">Apple heeft je aangemeld, maar deze aanmelding geen toegang tot Zoek mijn gegeven, dus de locaties van je tags kunnen niet worden geladen. Meld dit met een logboek.</string>
+    <string name="lang_pt_br">Portugees, Brazilië (Português)</string>
 </resources>
